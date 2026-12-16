@@ -51,44 +51,60 @@ export default function FocusModeOverlay({ activeTask, monitorUpdate, onDismiss,
   }, [monitorUpdate, focusMessages]);
 
 
+  useEffect(() => {
+    const handleEsc = (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onDismiss?.();
+      }
+    };
+    window.addEventListener("keydown", handleEsc);
+    return () => window.removeEventListener("keydown", handleEsc);
+  }, [onDismiss]);
+
   if (!monitorUpdate || monitorUpdate.isOnTask) {
     return null;
   }
 
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-space-900/90 backdrop-blur-md p-4 animate-fade-in">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="focus-detour-title"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-background/85 backdrop-blur-md p-4 animate-fade-in"
+    >
       
       {/* Alert glassmorphic panel console */}
-      <div className="w-full max-w-md glass-panel p-6 rounded-2xl shadow-2xl border-t border-rose-500/30 text-center space-y-6">
+      <div className="w-full max-w-md glass-panel p-6 rounded-2xl shadow-2xl border border-error/40 text-center space-y-6">
         
         {/* Warning graphic indicator */}
-        <div className="mx-auto w-16 h-16 rounded-full bg-rose-600/10 border border-rose-500 flex items-center justify-center text-2xl animate-pulse text-rose-500">
-          ⚠️
+        <div className="mx-auto w-14 h-14 rounded-full bg-error-container flex items-center justify-center text-on-error-container">
+          <span className="material-symbols-outlined text-3xl">warning</span>
         </div>
 
         {/* Message container */}
         <div className="space-y-2">
           
-          <h3 className="text-lg font-bold text-rose-400 font-space tracking-wider">
-            FOCUS DETOUR DETECTED
+          <h3 id="focus-detour-title" className="text-lg font-bold text-error font-space">
+            Focus Detour Detected
           </h3>
           
-          <p className="text-sm text-gray-300 italic px-4 leading-relaxed">
+          <p className="text-sm text-on-surface px-4 leading-relaxed">
             {`"${activeMessage}"`}
           </p>
 
         </div>
 
         {/* Informative details */}
-        <div className="bg-space-900/60 rounded-xl p-3 border border-gray-800 text-xs text-left space-y-1 font-mono">
-          <div className="flex justify-between">
-            <span className="text-gray-500">Running Task:</span>
-            <span className="text-indigo-400 font-semibold">{activeTask?.title}</span>
+        <div className="bg-surface rounded-xl p-3 border border-outline-variant text-xs text-left space-y-1.5 font-mono">
+          <div className="flex justify-between gap-2">
+            <span className="text-on-surface-variant">Focus Task:</span>
+            <span className="text-primary font-semibold truncate">{activeTask?.title}</span>
           </div>
-          <div className="flex justify-between">
-            <span className="text-gray-500">Active Windows:</span>
-            <span className="text-rose-400 font-semibold">{monitorUpdate.appName}</span>
+          <div className="flex justify-between gap-2">
+            <span className="text-on-surface-variant">Active Window:</span>
+            <span className="text-error font-semibold truncate">{monitorUpdate.appName}</span>
           </div>
         </div>
 
@@ -96,17 +112,20 @@ export default function FocusModeOverlay({ activeTask, monitorUpdate, onDismiss,
         <div className="flex flex-col space-y-2">
           
           <button 
+            type="button"
             onClick={onDismiss}
-            className="w-full py-2.5 bg-gradient-to-r from-rose-500 to-indigo-600 hover:from-rose-600 hover:to-indigo-700 text-white rounded-lg text-sm font-semibold transition"
+            className="btn-focus w-full py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2 cursor-pointer"
           >
-            🎯 Back to Focus
+            <span className="material-symbols-outlined text-[18px]">center_focus_strong</span>
+            Back to Focus (Esc)
           </button>
           
           <button 
+            type="button"
             onClick={onPauseFocus}
-            className="w-full py-2 text-gray-400 hover:text-white text-xs transition"
+            className="w-full py-2 text-on-surface-variant hover:text-on-surface text-xs font-semibold rounded-lg cursor-pointer"
           >
-            Pause tracking session
+            Stop Focus Session
           </button>
 
         </div>

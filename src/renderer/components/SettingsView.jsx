@@ -252,17 +252,52 @@ export default function SettingsView({ settings, theme, themeName, onThemeChange
         <div className="bg-surface-container rounded-2xl p-6 flex flex-col gap-4">
           <div className="flex items-center gap-3">
             <span className="material-symbols-outlined text-primary">desktop_windows</span>
-            <h3 className="text-lg font-bold text-on-surface">Display & Visuals</h3>
+            <h3 className="text-lg font-bold text-on-surface">Display & Focus</h3>
           </div>
           
+          <div className="flex justify-between items-center pt-2">
+            <div>
+              <h4 className="text-sm font-semibold text-on-surface">Beginner Mode</h4>
+              <p className="text-xs text-on-surface-variant">Show only Today tasks and Focus controls (hides Analytics & Reminders).</p>
+            </div>
+            <label className="relative inline-flex items-center cursor-pointer">
+              <input
+                type="checkbox"
+                aria-label="Beginner Mode"
+                className="sr-only peer"
+                checked={localSettings.beginnerMode === "true"}
+                onChange={(e) => updateSetting("beginnerMode", e.target.checked ? "true" : "false")}
+              />
+              <div className="w-11 h-6 bg-surface-variant rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-transform peer-checked:bg-primary"></div>
+            </label>
+          </div>
+
+          <div className="flex justify-between items-center pt-2">
+            <div>
+              <label htmlFor="auto-stop-select" className="text-sm font-semibold text-on-surface block">Auto-Stop Focus Timer</label>
+              <p className="text-xs text-on-surface-variant">Automatically pause a Focus Session after this duration.</p>
+            </div>
+            <select
+              id="auto-stop-select"
+              value={localSettings.autoStopMinutes || "120"}
+              onChange={(e) => updateSetting("autoStopMinutes", e.target.value)}
+              className="bg-surface text-on-surface text-xs rounded-lg p-2 cursor-pointer border border-outline-variant"
+            >
+              <option value="30">30 min</option>
+              <option value="60">60 min</option>
+              <option value="120">2 hours</option>
+              <option value="0">Off</option>
+            </select>
+          </div>
+
           <div className="flex justify-between items-center pt-2">
             <div>
               <h4 className="text-sm font-semibold text-on-surface">Animations</h4>
               <p className="text-xs text-on-surface-variant">Enable floating and orbit visual effects.</p>
             </div>
             <label className="relative inline-flex items-center cursor-pointer">
-              <input type="checkbox" className="sr-only peer" checked={localSettings.animations !== "false"} onChange={(e) => updateSetting("animations", e.target.checked ? "true" : "false")} />
-              <div className="w-11 h-6 bg-surface-variant peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+              <input type="checkbox" aria-label="Animations" className="sr-only peer" checked={localSettings.animations !== "false"} onChange={(e) => updateSetting("animations", e.target.checked ? "true" : "false")} />
+              <div className="w-11 h-6 bg-surface-variant rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-transform peer-checked:bg-primary"></div>
             </label>
           </div>
         </div>

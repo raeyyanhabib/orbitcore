@@ -1,0 +1,112 @@
+/* Accessibility & Motion Safety Layer (WCAG 2.2 AA + Hallmark Floor Rules 4, 6, 7) */
+
+html,
+body {
+  overflow-x: clip;
+}
+
+/* Instant, high-contrast keyboard focus indicators */
+*:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+  border-radius: 4px;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[role="button"]:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* Screen-reader only utility */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+/* Micro-interaction classes (<= 300ms, transform + opacity only) */
+.btn-focus {
+  background: var(--primary);
+  color: var(--on-primary);
+  min-height: 40px;
+  transition: background-color var(--motion-fast) ease, transform var(--motion-fast) ease;
+}
+
+.btn-focus:hover:not(:disabled) {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  transform: translateY(-1px);
+}
+
+.btn-focus:active:not(:disabled) {
+  transform: scale(var(--button-active-scale));
+}
+
+.btn-focus:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@keyframes slideInFromRight {
+  from {
+    transform: translateX(400px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.reminder-toast {
+  animation: slideInFromRight var(--motion-toast) var(--ease-spring) forwards;
+}
+
+@keyframes checkmarkDraw {
+  0% {
+    stroke-dashoffset: 100%;
+  }
+  100% {
+    stroke-dashoffset: 0%;
+  }
+}
+
+.success-checkmark {
+  stroke-dasharray: 100%;
+  animation: checkmarkDraw 280ms ease-out forwards;
+}
+
+/* Mandatory reduced-motion fallback for all animations and transitions */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .reminder-toast,
+  .animate-slide-in-right,
+  .animate-slide-out-right,
+  .animate-fade-in,
+  .floating,
+  .pulse-glow,
+  .success-checkmark {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

@@ -1,11 +1,17 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 
-export default function AnalyticsView({ taskList, analyticsLoading, todayFocusSeconds, analyticsData, triggerToast }) {
+export default function AnalyticsView({ taskList, analyticsLoading, todayFocusSeconds, analyticsData, onRequestAnalytics, triggerToast }) {
   const [exporting, setExporting] = useState(false);
 
-  // Compute real stats
-  const totalTasks = taskList.length;
-  const completedTasks = taskList.filter(t => t.is_completed).length;
+  useEffect(() => {
+    if (!analyticsData && onRequestAnalytics) {
+      onRequestAnalytics();
+    }
+  }, [analyticsData, onRequestAnalytics]);
+
+  // Accurate task completion stats from DB (falls back to taskList only if analyticsData not loaded yet)
+  const totalTasks = analyticsData?.totalTasks ?? taskList.length;
+  const completedTasks = analyticsData?.completedTasks ?? taskList.filter(t => t.is_completed).length;
   const completionRate = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
   
   const activeHours = (todayFocusSeconds / 3600).toFixed(1);

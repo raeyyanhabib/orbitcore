@@ -11,6 +11,9 @@ contextBridge.exposeInMainWorld("electronAPI", {
   sendTaskAction: (action, payload) => {
     // Whitelisted actions that the React frontend is permitted to send to the Electron main process.
     const allowedActions = [
+      "getBootstrap",
+      "getTaskList",
+      "getTask",
       "getAllTasks",
       "createTask",
       "editTask",
@@ -51,6 +54,14 @@ contextBridge.exposeInMainWorld("electronAPI", {
   onReceiveFromMain: (channel, callback) => {
     // Whitelisted IPC channels that the React frontend is permitted to listen to.
     const allowedChannels = [
+      "backend-ready",
+      "bootstrap",
+      "tasks-page",
+      "task-created",
+      "task-upserted",
+      "tasks-removed",
+      "task-detail",
+      "focus-tick",
       "monitor-update",
       "tasks-list",
       "research-complete",

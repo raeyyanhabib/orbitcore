@@ -10,32 +10,33 @@ export default function RemindersOverlay() {
   const [reminders, setReminders] = useState([]);
 
   useEffect(() => {
+    let cancelled = false;
     const loadReminders = async () => {
       try {
-        // Fetch all reminder files from public/reminders/
-        const reminderPromises = [];
+        const validReminders = [];
         for (let i = 1; i <= 30; i++) {
-          reminderPromises.push(
-            fetch(`./reminders/${i}.txt`)
-              .then(r => (r.ok ? r.text() : null))
-              .catch(() => null) // Silently skip if file doesn't exist
-          );
+          if (cancelled) return;
+          const res = await fetch(`./reminders/${i}.txt`).catch(() => null);
+          if (!res || !res.ok) break; // Stop at first missing file
+          const text = (await res.text()).trim();
+          if (text.length > 0 && !text.startsWith("<!DOCTYPE")) {
+            validReminders.push(text);
+          }
         }
-
-        const loadedReminders = await Promise.all(reminderPromises);
-        const validReminders = loadedReminders
-          .filter(r => r !== null)
-          .map(r => r.trim())
-          .filter(r => r.length > 0 && !r.startsWith("<!DOCTYPE"));
-        
-        console.log(`✅ Loaded ${validReminders.length} reminders`);
-        setReminders(validReminders);
-      } catch (error) {
-        console.error("Failed to load reminders:", error);
+        if (!cancelled && validReminders.length > 0) {
+          setReminders(validReminders);
+        }
+      } catch {
+        // ignore offline/missing reminder files
       }
     };
 
-    loadReminders();
+    // Defer reminder loading 60s after boot so startup stays clean
+    const bootTimer = setTimeout(loadReminders, 60000);
+    return () => {
+      cancelled = true;
+      clearTimeout(bootTimer);
+    };
   }, []);
 
   // Start reminder timer when reminders are loaded
@@ -86,19 +87,25 @@ export default function RemindersOverlay() {
   if (!isVisible || !currentReminder) return null;
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 animate-slide-in-right">
-      {/* Reminder Notification - styled like WhatsApp/Windows alert */}
-      <div className="w-80 bg-surface-container border border-white/10 rounded-2xl shadow-2xl overflow-hidden backdrop-blur-md">
+    <div
+      role="status"
+      aria-live="polite"
+      className="fixed bottom-6 right-6 z-50 reminder-toast"
+    >
+      {/* Reminder Notification */}
+      <div className="w-80 bg-surface-container border border-outline-variant rounded-2xl shadow-2xl overflow-hidden backdrop-blur-md">
         
         {/* Header bar */}
-        <div className="flex items-center justify-between h-12 bg-primary/20 px-4 border-b border-primary/20">
+        <div className="flex items-center justify-between h-12 bg-primary/15 px-4 border-b border-outline-variant/40">
           <div className="flex items-center gap-2">
             <span className="material-symbols-outlined text-primary text-lg">lightbulb</span>
-            <span className="text-label-sm font-bold text-primary uppercase tracking-wider">Reminder</span>
+            <span className="text-label-sm font-bold text-primary">Reminder</span>
           </div>
           <button 
+            type="button"
             onClick={handleDismiss}
-            className="text-on-surface-variant hover:text-on-surface p-1 rounded hover:bg-white/5 transition-colors cursor-pointer"
+            aria-label="Dismiss reminder"
+            className="text-on-surface-variant hover:text-on-surface p-1.5 rounded-lg hover:bg-surface-variant/40 transition-colors cursor-pointer"
           >
             <span className="material-symbols-outlined text-sm">close</span>
           </button>
@@ -127,20 +134,10 @@ export default function RemindersOverlay() {
           0% { width: 100%; }
           100% { width: 0%; }
         }
-
-        @keyframes slideInRight {
-          from {
-            transform: translateX(100%);
-            opacity: 0;
+        @media (prefers-reduced-motion: reduce) {
+          .reminder-toast * {
+            animation: none !important;
           }
-          to {
-            transform: translateX(0);
-            opacity: 1;
-          }
-        }
-
-        .animate-slide-in-right {
-          animation: slideInRight 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
         }
       `}</style>
     </div>

@@ -1,12 +1,25 @@
 import React, { useState } from 'react';
 
-export default function CollapsiblePanel({ title, icon, children, defaultOpen = true, badge = null }) {
+export default function CollapsiblePanel({ title, icon, children, defaultOpen = true, badge = null, forceOpen = false, onOpen = null }) {
   const storageKey = `orbit_panel_${title.toLowerCase().replace(/\s+/g, '_')}`;
   
   const [isOpen, setIsOpen] = useState(() => {
     const saved = localStorage.getItem(storageKey);
     return saved !== null ? JSON.parse(saved) : defaultOpen;
   });
+
+  React.useEffect(() => {
+    if (isOpen && onOpen) {
+      onOpen();
+    }
+  }, [isOpen, onOpen]);
+
+  React.useEffect(() => {
+    if (forceOpen && !isOpen) {
+      setIsOpen(true);
+      localStorage.setItem(storageKey, JSON.stringify(true));
+    }
+  }, [forceOpen, isOpen, storageKey]);
 
   const toggleOpen = () => {
     setIsOpen((prev) => {

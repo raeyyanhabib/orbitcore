@@ -5,32 +5,39 @@
 import os
 import sqlite3
 import json
-from datetime import datetime
+from datetime import datetime, timedelta
+
+EDITABLE_TASK_FIELDS = frozenset({
+    "title",
+    "description",
+    "notes",
+    "priority",
+    "tags",
+    "type",
+    "interval_days",
+    "target_apps",
+    "color",
+    "deadline",
+    "is_completed",
+    "completed_at",
+})
 
 
 def getDatabaseConnection(dbPath="orbit_tracker.db"):
     """
-    Initializes and returns a SQLite database connection with Write-Ahead Logging (WAL) enabled.
-    WAL mode allows concurrent reads and writes, avoiding locks between monitor logs and UI reads.
+    Initializes and returns a SQLite database connection with WAL mode and performance PRAGMAs.
     """
-    
-    # 1. Ensure the parent directory of the database file exists
     dbDir = os.path.dirname(os.path.abspath(dbPath))
     if dbDir and not os.path.exists(dbDir):
         os.makedirs(dbDir, exist_ok=True)
 
-    # 2. Establish connection to the SQLite database file
-    connection = sqlite3.connect(dbPath)
-    
-    # Enable WAL mode for asynchronous lock protection
+    connection = sqlite3.connect(dbPath, timeout=15.0)
     connection.execute("PRAGMA journal_mode=WAL;")
-    
-    # Enforce foreign key constraints
+    connection.execute("PRAGMA synchronous=NORMAL;")
+    connection.execute("PRAGMA temp_store=MEMORY;")
+    connection.execute("PRAGMA cache_size=-8000;")
     connection.execute("PRAGMA foreign_keys=ON;")
-    
-    # Configure row factory to return rows as dictionaries for easy JSON mapping
     connection.row_factory = sqlite3.Row
-    
     return connection
 
 
@@ -94,16 +101,51 @@ def createTables(connection):
         );
     """)
 
+    # Daily Focus Rollup: fast aggregated analytics without scanning time_logs
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS daily_focus (
+            day TEXT NOT NULL,
+            task_id INTEGER NOT NULL,
+            on_sec INTEGER NOT NULL DEFAULT 0,
+            off_sec INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (day, task_id),
+            FOREIGN KEY(task_id) REFERENCES tasks(id) ON DELETE CASCADE
+        );
+    """)
+
     # Performance indexes for fast dashboard queries and analytics aggregation
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_time_logs_task_id ON time_logs(task_id);")
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_time_logs_timestamp ON time_logs(timestamp);")
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_time_logs_task_ts ON time_logs(task_id, timestamp);")
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_tasks_is_completed ON tasks(is_completed);")
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_tasks_created_at ON tasks(created_at);")
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_tasks_deadline ON tasks(deadline) WHERE is_completed = 0;")
 
-    # Schema version stamp — bump this integer when adding future migrations
+    # Versioned schema migrations
     currentVersion = cursor.execute("PRAGMA user_version;").fetchone()[0]
     if currentVersion < 1:
         cursor.execute("PRAGMA user_version = 1;")
+        currentVersion = 1
+
+    if currentVersion < 2:
+        # Clean up any CSS variable strings stored as task colors (Three.js requires hex)
+        cursor.execute("UPDATE tasks SET color = NULL WHERE color LIKE 'var(%';")
+
+        # Backfill daily_focus rollup from existing time_logs
+        cursor.execute("""
+            INSERT INTO daily_focus (day, task_id, on_sec, off_sec)
+            SELECT DATE(timestamp) AS day,
+                   task_id,
+                   SUM(CASE WHEN is_on_task = 1 THEN duration_seconds ELSE 0 END),
+                   SUM(CASE WHEN is_on_task = 0 THEN duration_seconds ELSE 0 END)
+            FROM time_logs
+            WHERE task_id IS NOT NULL
+            GROUP BY DATE(timestamp), task_id
+            ON CONFLICT(day, task_id) DO UPDATE SET
+                on_sec = excluded.on_sec,
+                off_sec = excluded.off_sec;
+        """)
+        cursor.execute("PRAGMA user_version = 2;")
 
     connection.commit()
 
@@ -213,12 +255,15 @@ def getUpcomingDeadlines(connection, minutesAhead=60):
     Returns non-completed tasks whose deadlines fall within the specified minutes window or are overdue.
     """
     cursor = connection.cursor()
+    cutoff = (datetime.now() + timedelta(minutes=int(minutesAhead))).strftime("%Y-%m-%dT%H:%M")
     cursor.execute("""
-        SELECT * FROM tasks
+        SELECT id, title, deadline
+        FROM tasks
         WHERE is_completed = 0
           AND deadline IS NOT NULL
           AND deadline != ''
-    """)
+          AND REPLACE(deadline, ' ', 'T') <= ?
+    """, (cutoff,))
     rows = cursor.fetchall()
     return [dict(r) for r in rows]
 
@@ -245,13 +290,12 @@ def getTaskTimeBreakdown(connection, taskId):
 
 def getAllTasks(connection, limit=500):
     """
-    Queries and returns active tasks efficiently.
-    Utilizes idx_tasks_is_completed and idx_tasks_created_at for instant response even on 100+ task datasets.
+    Queries and returns active tasks (slim projection for list & Orbit rendering).
     """
     cursor = connection.cursor()
     cursor.execute("""
         SELECT id, title, priority, type, deadline, is_completed, created_at, 
-               target_apps, color, tags, description, notes
+               target_apps, color, tags
         FROM tasks 
         WHERE is_completed = 0
         ORDER BY created_at DESC
@@ -262,19 +306,50 @@ def getAllTasks(connection, limit=500):
     return [dict(row) for row in rows]
 
 
+def getTaskList(connection, limit=100, offset=0):
+    """
+    Paginated slim task list for the Today view.
+    """
+    cursor = connection.cursor()
+    total = cursor.execute("SELECT COUNT(*) FROM tasks WHERE is_completed = 0").fetchone()[0]
+    cursor.execute("""
+        SELECT id, title, priority, type, deadline, is_completed, created_at,
+               target_apps, color, tags
+        FROM tasks
+        WHERE is_completed = 0
+        ORDER BY created_at DESC
+        LIMIT ? OFFSET ?
+    """, (int(limit), int(offset)))
+    items = [dict(row) for row in cursor.fetchall()]
+    return {"items": items, "total": total, "offset": int(offset)}
+
+
+def getTaskById(connection, taskId, includeDetails=True):
+    """
+    Fetches a single task by ID (full or slim projection).
+    """
+    cursor = connection.cursor()
+    cols = (
+        "id, title, priority, type, deadline, is_completed, created_at, target_apps, color, tags, description, notes"
+        if includeDetails
+        else "id, title, priority, type, deadline, is_completed, created_at, target_apps, color, tags"
+    )
+    cursor.execute(f"SELECT {cols} FROM tasks WHERE id = ?", (int(taskId),))
+    row = cursor.fetchone()
+    return dict(row) if row else None
+
+
 def updateTask(connection, taskId, **fields):
     """
-    Dynamically updates task parameters in SQLite based on keyword arguments passed.
+    Updates whitelisted task columns in SQLite safely.
     """
-    if not fields:
+    safeFields = {k: v for k, v in fields.items() if k in EDITABLE_TASK_FIELDS}
+    if not safeFields:
         return
         
-    cursor = connection.cursor()
-    
-    # Build dynamic SQL set statement securely
-    setClause = ", ".join([f"{key} = ?" for key in fields.keys()])
-    values = list(fields.values())
-    values.append(taskId)
+    setClause = ", ".join([f"{key} = ?" for key in safeFields.keys()])
+    values = list(safeFields.values())
+    values.append(int(taskId))
     
     with connection:
         connection.execute(f"UPDATE tasks SET {setClause} WHERE id = ?", values)
@@ -332,17 +407,38 @@ def logTimeSpent(connection, taskId, durationSeconds, isOnTask, appName, windowT
 
 def logTimeSpentBatch(connection, logs):
     """
-    Logs multiple active app window checks to the time_logs database in an explicit transaction block.
-    Reduces disk I/O and prevents WAL checkpoint contention.
+    Logs multiple active app window checks to time_logs and upserts daily_focus rollup
+    in a single atomic transaction.
     """
     if not logs:
         return
-        
+
+    today_str = datetime.now().strftime("%Y-%m-%d")
+    rollup = {}
+    for entry in logs:
+        tid = entry.get("task_id")
+        if tid is None:
+            continue
+        dur = int(entry.get("duration_seconds", 0))
+        on_s = dur if entry.get("is_on_task") == 1 else 0
+        off_s = dur if entry.get("is_on_task") == 0 else 0
+        key = (today_str, int(tid))
+        prev_on, prev_off = rollup.get(key, (0, 0))
+        rollup[key] = (prev_on + on_s, prev_off + off_s)
+
     with connection:
         connection.executemany("""
             INSERT INTO time_logs (task_id, duration_seconds, is_on_task, app_name, window_title)
             VALUES (:task_id, :duration_seconds, :is_on_task, :app_name, :window_title)
         """, logs)
+        if rollup:
+            connection.executemany("""
+                INSERT INTO daily_focus (day, task_id, on_sec, off_sec)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(day, task_id) DO UPDATE SET
+                    on_sec = on_sec + excluded.on_sec,
+                    off_sec = off_sec + excluded.off_sec
+            """, [(day, tid, on_s, off_s) for (day, tid), (on_s, off_s) in rollup.items()])
 
 
 def saveWebResearch(connection, taskId, tips):
@@ -403,149 +499,138 @@ def saveSetting(connection, key, value):
 
 def getAnalytics(connection, dayRange=7):
     """
-    Aggregates time_logs data for analytics dashboard.
-    Returns structured data for charts: heatmap, app usage, on-task ratio, etc.
+    Aggregates focus metrics from daily_focus rollup table (fast O(days * tasks) scans)
+    and includes accurate totalTasks/completedTasks counts.
     """
     cursor = connection.cursor()
-    
-    # 1. Get on-task vs off-task ratio for pie chart
+    dayRange = max(1, min(365, int(dayRange)))
+    todayDate = datetime.now().date()
+    startDateStr = (todayDate - timedelta(days=dayRange)).strftime("%Y-%m-%d")
+
+    # 1. On-task vs off-task ratio
     cursor.execute("""
-        SELECT 
-            SUM(CASE WHEN is_on_task = 1 THEN duration_seconds ELSE 0 END) as on_task_seconds,
-            SUM(CASE WHEN is_on_task = 0 THEN duration_seconds ELSE 0 END) as off_task_seconds
-        FROM time_logs
-        WHERE timestamp > datetime('now', ?)
-    """, (f"-{dayRange} days",))
-    
+        SELECT COALESCE(SUM(on_sec), 0) AS on_task_seconds,
+               COALESCE(SUM(off_sec), 0) AS off_task_seconds
+        FROM daily_focus
+        WHERE day >= ?
+    """, (startDateStr,))
     ratioRow = cursor.fetchone()
     onTaskSeconds = ratioRow["on_task_seconds"] or 0
     offTaskSeconds = ratioRow["off_task_seconds"] or 0
-    
-    # 2. Get time per task (bar chart)
+
+    # 2. Top 5 tasks by time spent
     cursor.execute("""
-        SELECT 
-            t.title,
-            SUM(l.duration_seconds) as total_seconds
-        FROM time_logs l
-        JOIN tasks t ON l.task_id = t.id
-        WHERE l.timestamp > datetime('now', ?)
-        GROUP BY l.task_id
+        SELECT t.title, SUM(d.on_sec + d.off_sec) AS total_seconds
+        FROM daily_focus d
+        JOIN tasks t ON d.task_id = t.id
+        WHERE d.day >= ?
+        GROUP BY d.task_id
         ORDER BY total_seconds DESC
         LIMIT 5
-    """, (f"-{dayRange} days",))
-    
-    taskTimeRows = cursor.fetchall()
+    """, (startDateStr,))
     taskTimeData = [
-        {
-            "title": row["title"][:20],
-            "hours": round(row["total_seconds"] / 3600, 1)
-        }
-        for row in taskTimeRows
+        {"title": row["title"][:20], "hours": round(row["total_seconds"] / 3600, 1)}
+        for row in cursor.fetchall()
     ]
-    
-    # 3. Get productivity streak (consecutive days with >1 hour focus)
+
+    # 3. Productivity streak (bounded to last 400 days)
+    streakStart = (todayDate - timedelta(days=400)).strftime("%Y-%m-%d")
     cursor.execute("""
-        SELECT DISTINCT DATE(timestamp) as work_date
-        FROM time_logs
-        WHERE is_on_task = 1
-        GROUP BY DATE(timestamp)
-        HAVING SUM(duration_seconds) > 3600
-        ORDER BY work_date DESC
-    """)
-    
+        SELECT day AS work_date
+        FROM daily_focus
+        WHERE day >= ?
+        GROUP BY day
+        HAVING SUM(on_sec) > 3600
+        ORDER BY day DESC
+    """, (streakStart,))
     productiveDays = [row["work_date"] for row in cursor.fetchall()]
     streak = 0
-    if productiveDays:
-        from datetime import datetime as dt, timedelta
-        today = dt.now().date()
-        for i, day_str in enumerate(productiveDays):
-            day_date = dt.strptime(day_str, "%Y-%m-%d").date()
-            expected_date = today - timedelta(days=i)
-            if day_date == expected_date:
-                streak += 1
-            else:
-                break
-    
-    # 4. Get heatmap data (hours worked per day for the last 30 days)
-    from datetime import datetime as dt, timedelta
-    todayDate = dt.now().date()
-    
+    for i, day_str in enumerate(productiveDays):
+        day_date = datetime.strptime(day_str, "%Y-%m-%d").date()
+        expected_date = todayDate - timedelta(days=i)
+        if day_date == expected_date:
+            streak += 1
+        else:
+            break
+
+    # 4. 30-day heatmap from daily_focus
+    heatStart = (todayDate - timedelta(days=29)).strftime("%Y-%m-%d")
     cursor.execute("""
-        SELECT 
-            DATE(timestamp) as work_date,
-            SUM(duration_seconds) / 3600.0 as hours_worked
-        FROM time_logs
-        WHERE is_on_task = 1 AND timestamp >= datetime('now', '-30 days')
-        GROUP BY work_date
-    """)
-    heatmapRows = cursor.fetchall()
-    workMap = {row["work_date"]: row["hours_worked"] for row in heatmapRows}
-    
+        SELECT day AS work_date, SUM(on_sec) / 3600.0 AS hours_worked
+        FROM daily_focus
+        WHERE day >= ?
+        GROUP BY day
+    """, (heatStart,))
+    workMap = {row["work_date"]: row["hours_worked"] for row in cursor.fetchall()}
+
     heatMapList = []
     for i in range(29, -1, -1):
         targetDate = todayDate - timedelta(days=i)
         dateStr = targetDate.strftime("%Y-%m-%d")
         hours = round(workMap.get(dateStr, 0.0), 1)
-        intensity = 0
-        if hours >= 4.0:
-            intensity = 3
-        elif hours >= 2.0:
-            intensity = 2
-        elif hours > 0.0:
-            intensity = 1
-            
+        intensity = 3 if hours >= 4.0 else 2 if hours >= 2.0 else 1 if hours > 0.0 else 0
         heatMapList.append({
             "date": targetDate.strftime("%b %d"),
             "hours": hours,
             "intensity": intensity
         })
-    
+
+    # 5. Accurate task completion counts (fixes 0% completion rate bug)
+    countsRow = cursor.execute("""
+        SELECT COUNT(*) AS total_tasks,
+               COALESCE(SUM(CASE WHEN is_completed = 1 THEN 1 ELSE 0 END), 0) AS completed_tasks
+        FROM tasks
+    """).fetchone()
+
     return {
         "onTaskSeconds": onTaskSeconds,
         "offTaskSeconds": offTaskSeconds,
         "taskTimeData": taskTimeData,
         "streak": streak,
-        "heatMap": heatMapList
+        "heatMap": heatMapList,
+        "totalTasks": countsRow["total_tasks"] if countsRow else 0,
+        "completedTasks": countsRow["completed_tasks"] if countsRow else 0,
     }
 
 
 def getDailyInsights(connection):
     cursor = connection.cursor()
-    
-    # Peak focus hour
+    dayStart = datetime.now().strftime("%Y-%m-%d 00:00:00")
+
+    # Peak focus hour (sargable timestamp predicate uses idx_time_logs_timestamp)
     cursor.execute("""
-        SELECT CAST(strftime('%H', timestamp) AS INTEGER) as hour
+        SELECT CAST(strftime('%H', timestamp) AS INTEGER) AS hour
         FROM time_logs
-        WHERE is_on_task = 1 AND DATE(timestamp) = DATE('now')
+        WHERE is_on_task = 1 AND timestamp >= ?
         GROUP BY hour
         ORDER BY SUM(duration_seconds) DESC
         LIMIT 1
-    """)
+    """, (dayStart,))
     peakHourRow = cursor.fetchone()
     peakHour = peakHourRow["hour"] if peakHourRow else None
-    
-    # Top task today
+
+    # Top task today from daily_focus
+    todayStr = datetime.now().strftime("%Y-%m-%d")
     cursor.execute("""
-        SELECT t.title, SUM(l.duration_seconds) as total_seconds
-        FROM time_logs l
-        JOIN tasks t ON l.task_id = t.id
-        WHERE DATE(l.timestamp) = DATE('now')
-        GROUP BY l.task_id
+        SELECT t.title, (d.on_sec + d.off_sec) AS total_seconds
+        FROM daily_focus d
+        JOIN tasks t ON d.task_id = t.id
+        WHERE d.day = ?
         ORDER BY total_seconds DESC
         LIMIT 1
-    """)
+    """, (todayStr,))
     topTaskRow = cursor.fetchone()
     topTask = topTaskRow["title"] if topTaskRow else "None"
-    
-    # Distraction count
+
+    # Distraction count today (sargable)
     cursor.execute("""
-        SELECT COUNT(*) as distraction_count
+        SELECT COUNT(*) AS distraction_count
         FROM time_logs
-        WHERE is_on_task = 0 AND DATE(timestamp) = DATE('now')
-    """)
+        WHERE is_on_task = 0 AND timestamp >= ?
+    """, (dayStart,))
     distractionRow = cursor.fetchone()
     distractionCount = distractionRow["distraction_count"] or 0
-    
+
     return {
         "peakHour": peakHour,
         "topTask": topTask,
@@ -553,26 +638,39 @@ def getDailyInsights(connection):
     }
 
 
-# Self-test block to verify table creation and DB connections when run standalone
+# Self-test block to verify table creation, migrations, and DB operations when run standalone
 if __name__ == "__main__":
-    print("Testing Orbit Database initialization...")
-    testConn = getDatabaseConnection("orbit_test.db")
+    print("Testing Orbit Database initialization & v1->v2 migration...")
+    testDb = "orbit_test.db"
+    for suffix in ("", "-shm", "-wal"):
+        if os.path.exists(testDb + suffix):
+            os.remove(testDb + suffix)
+
+    # Simulate a v1 database with a var() color and time_logs
+    testConn = getDatabaseConnection(testDb)
     createTables(testConn)
-    
-    taskId = createNewTask(testConn, "Sample Task", "For testing purposes", priority="High")
-    print(f"Created task with ID: {taskId}")
-    
-    tasks = getAllTasks(testConn)
-    print("Tasks in DB:", tasks)
-    
+    testConn.execute("PRAGMA user_version = 1;")
+    testConn.execute("DELETE FROM daily_focus;")
+    taskId = createNewTask(testConn, "Sample Task", "For testing purposes", priority="High", color="var(--status-error)")
+    logTimeSpent(testConn, taskId, 120, 1, "code.exe", "editor")
+    testConn.commit()
+
+    # Re-run createTables to trigger v1 -> v2 migration
+    createTables(testConn)
+    ver = testConn.execute("PRAGMA user_version;").fetchone()[0]
+    assert ver == 2, f"Expected user_version=2, got {ver}"
+    taskRow = getTaskById(testConn, taskId)
+    assert taskRow["color"] is None, f"Expected var() color cleared, got {taskRow['color']}"
+    rollupSum = testConn.execute("SELECT SUM(on_sec) FROM daily_focus").fetchone()[0]
+    assert rollupSum == 120, f"Expected daily_focus on_sec=120, got {rollupSum}"
+
+    # Verify updateTask ignores non-whitelisted columns
+    updateTask(testConn, taskId, **{"title = 'hacked'; --": "bad", "priority": "Low"})
+    assert getTaskById(testConn, taskId)["priority"] == "Low"
+
     testConn.close()
-    
-    # Clean up test file
-    if os.path.exists("orbit_test.db"):
-        os.remove("orbit_test.db")
-    if os.path.exists("orbit_test.db-shm"):
-        os.remove("orbit_test.db-shm")
-    if os.path.exists("orbit_test.db-wal"):
-        os.remove("orbit_test.db-wal")
-        
-    print("Database test passed cleanly.")
+    for suffix in ("", "-shm", "-wal"):
+        if os.path.exists(testDb + suffix):
+            os.remove(testDb + suffix)
+
+    print("Database & migration tests passed cleanly.")

@@ -218,7 +218,7 @@ const THEMES = {
       'on-primary-fixed-variant': '#134E4A',
       'inverse-primary': '#5EEAD4',
 
-      secondary: '#EA580C',
+      secondary: '#C2410C',
       'secondary-container': '#FFEDD5',
       'secondary-fixed': '#FED7AA',
       'secondary-fixed-dim': '#FDBA74',
@@ -227,7 +227,7 @@ const THEMES = {
       'on-secondary-fixed': '#431407',
       'on-secondary-fixed-variant': '#9A3412',
 
-      tertiary: '#16A34A',
+      tertiary: '#15803D',
       'tertiary-container': '#DCFCE7',
       'tertiary-fixed': '#86EFAC',
       'tertiary-fixed-dim': '#4ADE80',
@@ -243,8 +243,8 @@ const THEMES = {
 
       'on-background': '#0F172A',
       'on-surface': '#0F172A',
-      'on-surface-variant': '#475569',
-      outline: '#94A3B8',
+      'on-surface-variant': '#334155',
+      outline: '#64748B',
       'outline-variant': '#CBD5E1',
       'inverse-surface': '#1E293B',
       'inverse-on-surface': '#F8FAFC',
@@ -303,8 +303,8 @@ const THEMES = {
 
       'on-background': '#211D26',
       'on-surface': '#211D26',
-      'on-surface-variant': '#49414D',
-      outline: '#8F8899',
+      'on-surface-variant': '#3B3340',
+      outline: '#6E667A',
       'outline-variant': '#DDD8E8',
       'inverse-surface': '#35313A',
       'inverse-on-surface': '#F9F7FC',
@@ -363,8 +363,8 @@ const THEMES = {
 
       'on-background': '#2A1F15',
       'on-surface': '#2A1F15',
-      'on-surface-variant': '#56483D',
-      outline: '#9A8E83',
+      'on-surface-variant': '#43362C',
+      outline: '#7A6D62',
       'outline-variant': '#E3DACD',
       'inverse-surface': '#3F3530',
       'inverse-on-surface': '#FFFBF7',

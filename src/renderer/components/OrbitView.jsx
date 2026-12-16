@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState } from "react";
+import React, { useRef, useEffect, useState, useMemo } from "react";
 import * as THREE from "three";
 
 const PRIORITY_CONFIG = {
@@ -34,32 +34,31 @@ const PRIORITY_CONFIG = {
   },
 };
 
-function buildStarfield(scene) {
+function buildStarfield() {
   const geo1 = new THREE.BufferGeometry();
   const count1 = 1400;
   const pos1 = new Float32Array(count1 * 3);
   for (let i = 0; i < count1 * 3; i++) pos1[i] = (Math.random() - 0.5) * 200;
   geo1.setAttribute("position", new THREE.BufferAttribute(pos1, 3));
-  scene.add(new THREE.Points(geo1, new THREE.PointsMaterial({ size: 0.07, color: 0xaac8ee, transparent: true, opacity: 0.55 })));
 
   const geo2 = new THREE.BufferGeometry();
   const count2 = 500;
   const pos2 = new Float32Array(count2 * 3);
   for (let i = 0; i < count2 * 3; i++) pos2[i] = (Math.random() - 0.5) * 120;
   geo2.setAttribute("position", new THREE.BufferAttribute(pos2, 3));
-  scene.add(new THREE.Points(geo2, new THREE.PointsMaterial({ size: 0.14, color: 0x6bd8cb, transparent: true, opacity: 0.35 })));
 
   const geo3 = new THREE.BufferGeometry();
   const count3 = 120;
   const pos3 = new Float32Array(count3 * 3);
   for (let i = 0; i < count3 * 3; i++) pos3[i] = (Math.random() - 0.5) * 60;
   geo3.setAttribute("position", new THREE.BufferAttribute(pos3, 3));
+
   return {
     stars: [
       new THREE.Points(geo1, new THREE.PointsMaterial({ size: 0.07, color: 0xaac8ee, transparent: true, opacity: 0.55 })),
       new THREE.Points(geo2, new THREE.PointsMaterial({ size: 0.14, color: 0x6bd8cb, transparent: true, opacity: 0.35 })),
       new THREE.Points(geo3, new THREE.PointsMaterial({ size: 0.22, color: 0xffffff, transparent: true, opacity: 0.25 })),
-    ]
+    ],
   };
 }
 
@@ -117,37 +116,51 @@ function buildOrbitRing(scene, radius) {
   return ring;
 }
 
-function buildPlanet(scene, task, index, planetScale = 1) {
+function safeThreeColor(rawColor, fallbackHex) {
+  if (typeof rawColor === "string" && rawColor.startsWith("#")) {
+    try {
+      return new THREE.Color(rawColor);
+    } catch {
+      return new THREE.Color(fallbackHex);
+    }
+  }
+  return new THREE.Color(fallbackHex);
+}
+
+function buildPlanet(scene, task, index, planetScale = 1, simplified = false) {
   const cfg = PRIORITY_CONFIG[task.priority] || PRIORITY_CONFIG.Medium;
   const orbitRadius = 6.0 + index * cfg.orbitFactor;
   const startAngle = Math.random() * Math.PI * 2;
+  const segments = simplified ? 16 : 24;
 
   const orbitRing = buildOrbitRing(scene, orbitRadius);
 
   const planetMat = new THREE.MeshStandardMaterial({
-    color: task.color ? new THREE.Color(task.color) : new THREE.Color(cfg.color),
+    color: safeThreeColor(task.color, cfg.color),
     emissive: cfg.emissive,
     emissiveIntensity: cfg.emissiveIntensity,
     roughness: 0.45,
     metalness: 0.3,
   });
-  const planet = new THREE.Mesh(new THREE.SphereGeometry(cfg.size, 24, 24), planetMat);
+  const planet = new THREE.Mesh(new THREE.SphereGeometry(cfg.size, segments, segments), planetMat);
   planet.position.set(Math.cos(startAngle) * orbitRadius, 0, Math.sin(startAngle) * orbitRadius);
   planet.scale.multiplyScalar(planetScale);
   scene.add(planet);
 
-  const atmosMat = new THREE.MeshBasicMaterial({
-    color: task.color ? new THREE.Color(task.color) : new THREE.Color(cfg.color),
-    transparent: true,
-    opacity: 0.12,
-    side: THREE.BackSide,
-  });
-  const atmosphere = new THREE.Mesh(new THREE.SphereGeometry(cfg.size * 1.35, 24, 24), atmosMat);
-  planet.add(atmosphere);
+  if (!simplified) {
+    const atmosMat = new THREE.MeshBasicMaterial({
+      color: safeThreeColor(task.color, cfg.color),
+      transparent: true,
+      opacity: 0.12,
+      side: THREE.BackSide,
+    });
+    const atmosphere = new THREE.Mesh(new THREE.SphereGeometry(cfg.size * 1.35, segments, segments), atmosMat);
+    planet.add(atmosphere);
+  }
 
   let saturnRing = null;
   if (cfg.hasRing) {
-    const ringGeo = new THREE.RingGeometry(cfg.size * 1.5, cfg.size * 2.4, 32);
+    const ringGeo = new THREE.RingGeometry(cfg.size * 1.5, cfg.size * 2.4, simplified ? 20 : 32);
     ringGeo.rotateX(-Math.PI / 2.8);
     const ringMat = new THREE.MeshBasicMaterial({
       color: cfg.ringColor || 0xff8888,
@@ -231,7 +244,7 @@ export default function OrbitView({ taskList, settings = {}, onBackToDashboard }
 
     scene.add(new THREE.AmbientLight(0x1a2a4a, 0.8));
 
-    const { stars } = buildStarfield(scene);
+    const { stars } = buildStarfield();
     stars.forEach(s => scene.add(s));
     starLayersRef.current = stars;
 
@@ -240,31 +253,19 @@ export default function OrbitView({ taskList, settings = {}, onBackToDashboard }
 
     const raycaster = new THREE.Raycaster();
     const mouse = new THREE.Vector2();
+    let mouseDirty = false;
+    let lastHoveredId = null;
 
     const handleMouseMove = (e) => {
-      if (!cameraRef.current) return;
       const rect = el.getBoundingClientRect();
       mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-      raycaster.setFromCamera(mouse, cameraRef.current);
-      const meshes = planetsRef.current.map(p => p.mesh).filter(Boolean);
-      const intersects = raycaster.intersectObjects(meshes);
-      if (intersects.length > 0) {
-        const hit = intersects[0].object;
-        const found = planetsRef.current.find(p => p.mesh === hit);
-        if (found) {
-          setHoveredTask({ title: found.taskTitle, priority: found.priority });
-          el.style.cursor = "pointer";
-          return;
-        }
-      }
-      setHoveredTask(null);
-      el.style.cursor = "default";
+      mouseDirty = true;
     };
 
-    el.addEventListener("mousemove", handleMouseMove);
+    el.addEventListener("mousemove", handleMouseMove, { passive: true });
 
-    // 30 FPS Throttled Delta-Time Render Loop
+    // 30 FPS Throttled Delta-Time Render Loop with visibility pause
     let animId = null;
     let lastFrameTime = performance.now();
     const TARGET_FPS = 30;
@@ -277,6 +278,22 @@ export default function OrbitView({ taskList, settings = {}, onBackToDashboard }
 
       const dt = Math.min(elapsed / 1000, 0.1);
       lastFrameTime = timestamp - (elapsed % FRAME_INTERVAL);
+
+      if (mouseDirty && cameraRef.current) {
+        mouseDirty = false;
+        raycaster.setFromCamera(mouse, cameraRef.current);
+        const meshes = planetsRef.current.map(p => p.mesh).filter(Boolean);
+        const intersects = raycaster.intersectObjects(meshes);
+        const found = intersects.length > 0
+          ? planetsRef.current.find(p => p.mesh === intersects[0].object)
+          : null;
+        const nextId = found ? found.taskId : null;
+        if (nextId !== lastHoveredId) {
+          lastHoveredId = nextId;
+          setHoveredTask(found ? { title: found.taskTitle, priority: found.priority } : null);
+          el.style.cursor = found ? "pointer" : "default";
+        }
+      }
 
       const pulse = 1 + Math.sin(timestamp * 0.0015) * 0.04;
       if (sunRef.current) {
@@ -301,7 +318,27 @@ export default function OrbitView({ taskList, settings = {}, onBackToDashboard }
       }
     };
 
-    animId = requestAnimationFrame(renderLoop);
+    const startLoop = () => {
+      if (animId === null) {
+        lastFrameTime = performance.now();
+        animId = requestAnimationFrame(renderLoop);
+      }
+    };
+
+    const stopLoop = () => {
+      if (animId !== null) {
+        cancelAnimationFrame(animId);
+        animId = null;
+      }
+    };
+
+    const handleVisibility = () => {
+      if (document.hidden) stopLoop();
+      else startLoop();
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+
+    if (!document.hidden) startLoop();
 
     const handleResize = () => {
       if (!el || !rendererRef.current || !cameraRef.current) return;
@@ -314,7 +351,8 @@ export default function OrbitView({ taskList, settings = {}, onBackToDashboard }
     window.addEventListener("resize", handleResize);
 
     return () => {
-      cancelAnimationFrame(animId);
+      stopLoop();
+      document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("resize", handleResize);
       el.removeEventListener("mousemove", handleMouseMove);
       if (rendererRef.current && el.contains(rendererRef.current.domElement)) {
@@ -331,12 +369,25 @@ export default function OrbitView({ taskList, settings = {}, onBackToDashboard }
     };
   }, []);
 
-  // 2. Separate Dynamic Effect: Rebuild ONLY planets and orbit rings when taskList or planetScale changes
+  // Stable key so unrelated taskList reference churn doesn't rebuild Three.js meshes
+  const cappedTasks = useMemo(() => {
+    const rank = { High: 3, Medium: 2, Low: 1 };
+    return taskList
+      .filter((t) => !t.is_completed)
+      .sort((a, b) => (rank[b.priority] || 0) - (rank[a.priority] || 0))
+      .slice(0, 50);
+  }, [taskList]);
+
+  const planetGeometryKey = useMemo(
+    () => cappedTasks.map((t) => `${t.id}:${t.priority}:${t.color || ""}`).join("|"),
+    [cappedTasks]
+  );
+
+  // 2. Separate Dynamic Effect: Rebuild ONLY planets and orbit rings when geometry key or planetScale changes
   useEffect(() => {
     if (!sceneRef.current) return;
     const scene = sceneRef.current;
 
-    // Dispose old planet geometries, materials, and lines cleanly
     planetsRef.current.forEach((p) => {
       if (p.mesh) {
         scene.remove(p.mesh);
@@ -349,12 +400,11 @@ export default function OrbitView({ taskList, settings = {}, onBackToDashboard }
     });
     planetsRef.current = [];
 
-    // Reconstruct updated planets without tearing down WebGL context or stars
-    const activeTasks = taskList.filter((t) => !t.is_completed);
-    planetsRef.current = activeTasks.map((task, idx) =>
-      buildPlanet(scene, task, idx, planetScale)
+    const simplified = cappedTasks.length > 20;
+    planetsRef.current = cappedTasks.map((task, idx) =>
+      buildPlanet(scene, task, idx, planetScale, simplified)
     );
-  }, [taskList, planetScale]);
+  }, [planetGeometryKey, planetScale]);
 
   // 3. Update container opacity dynamically
   useEffect(() => {
@@ -383,12 +433,13 @@ export default function OrbitView({ taskList, settings = {}, onBackToDashboard }
 
         <div style={{ WebkitAppRegion: "no-drag" }}>
           <button
+            type="button"
             onClick={onBackToDashboard}
-            className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-teal-300 bg-teal-900/40 hover:bg-teal-600/50 border border-teal-500/30 hover:border-teal-400/60 px-3 py-1 rounded-lg transition-all cursor-pointer"
-            title="Return to Dashboard"
+            className="flex items-center gap-1.5 text-[11px] font-bold text-teal-200 bg-teal-900/60 hover:bg-teal-600/60 border border-teal-500/40 hover:border-teal-400/70 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+            title="Back to Tasks"
           >
             <span className="material-symbols-outlined text-[14px]">arrow_back</span>
-            Exit
+            Back to Tasks
           </button>
         </div>
       </div>

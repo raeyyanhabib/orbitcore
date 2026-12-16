@@ -1,19 +1,47 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo, useCallback, useEffect, lazy, Suspense } from 'react';
 import CollapsiblePanel from './CollapsiblePanel';
-import AppSelectionModal from './AppSelectionModal.jsx';
+import DailyReviewSection from './DailyReviewSection.jsx';
+import TaskRow from './TaskRow.jsx';
+import { PRIORITY_HEX } from '../constants/priority';
 
-export default function DashboardView({ taskList, tasksLoading, activeTask, isFocusActive, monitorUpdate, focusMessages, analyticsData, triggerToast }) {
+const AppSelectionModal = lazy(() => import('./AppSelectionModal.jsx'));
+
+export default function DashboardView({
+  taskList,
+  tasksTotal = 0,
+  onLoadMoreTasks,
+  tasksLoading,
+  activeTask,
+  isFocusActive,
+  monitorUpdate,
+  focusMessages,
+  analyticsData,
+  onRequestAnalytics,
+  triggerToast,
+  isBeginnerMode = false,
+}) {
   const [taskTitle, setTaskTitle] = useState("");
+  const [titleTouched, setTitleTouched] = useState(false);
   const [taskType, setTaskType] = useState("One-Time");
   const [taskPriority, setTaskPriority] = useState("Medium");
   const [taskDeadline, setTaskDeadline] = useState("");
   const [taskTags, setTaskTags] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [filterPriority, setFilterPriority] = useState("");
   const [sortBy, setSortBy] = useState("created");
-  const [selectedTask, setSelectedTask] = useState(null); // For Task Details view
+  const [selectedTask, setSelectedTask] = useState(null);
   const [researchTips, setResearchTips] = useState(null);
   const [taskTimeBreakdown, setTaskTimeBreakdown] = useState(null);
+  const [quickWinsCount, setQuickWinsCount] = useState(() => {
+    const val = parseInt(localStorage.getItem('orbit_quick_wins') || '0', 10);
+    return Number.isNaN(val) ? 0 : val;
+  });
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(searchTerm), 150);
+    return () => clearTimeout(t);
+  }, [searchTerm]);
   
   const [editingTargetApps, setEditingTargetApps] = useState(false);
   const [editTargetAppsValue, setEditTargetAppsValue] = useState("");
@@ -26,14 +54,21 @@ export default function DashboardView({ taskList, tasksLoading, activeTask, isFo
   const [selectedTaskIds, setSelectedTaskIds] = useState(new Set());
   const [contextMenu, setContextMenu] = useState(null);
 
-  // Keyboard Navigation: Ctrl+N focuses task input, Escape dismisses menus
+  const [createPanelOpen, setCreatePanelOpen] = useState(false);
+
+  // Keyboard Navigation: Ctrl+N focuses task input, Ctrl+Q triggers Quick Win, Escape dismisses menus
   React.useEffect(() => {
     const handleKeyDown = (e) => {
       if ((e.ctrlKey || e.altKey) && e.key.toLowerCase() === 'n') {
         e.preventDefault();
-        if (titleInputRef.current) {
-          titleInputRef.current.focus();
-        }
+        setCreatePanelOpen(true);
+        setTimeout(() => {
+          titleInputRef.current?.focus();
+        }, 50);
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'q' && selectedTask && !selectedTask.is_completed) {
+        e.preventDefault();
+        handleQuickWin(selectedTask);
       }
       if (e.key === 'Escape') {
         if (contextMenu) setContextMenu(null);
@@ -42,7 +77,7 @@ export default function DashboardView({ taskList, tasksLoading, activeTask, isFo
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [contextMenu, selectedTaskIds]);
+  }, [contextMenu, selectedTaskIds, selectedTask]);
 
   // Dismiss context menu on click outside
   React.useEffect(() => {
@@ -53,18 +88,15 @@ export default function DashboardView({ taskList, tasksLoading, activeTask, isFo
     return () => window.removeEventListener('click', handleClickOutside);
   }, [contextMenu]);
 
-  const toggleSelectTask = (taskId, e) => {
+  const toggleSelectTask = useCallback((taskId, e) => {
     e.stopPropagation();
     setSelectedTaskIds(prev => {
       const next = new Set(prev);
-      if (next.has(taskId)) {
-        next.delete(taskId);
-      } else {
-        next.add(taskId);
-      }
+      if (next.has(taskId)) next.delete(taskId);
+      else next.add(taskId);
       return next;
     });
-  };
+  }, []);
 
   const toggleSelectAll = () => {
     if (selectedTaskIds.size === filteredTasks.length) {
@@ -90,7 +122,7 @@ export default function DashboardView({ taskList, tasksLoading, activeTask, isFo
     setSelectedTaskIds(new Set());
   };
 
-  const handleTaskContextMenu = (e, task) => {
+  const handleTaskContextMenu = useCallback((e, task) => {
     e.preventDefault();
     e.stopPropagation();
     setContextMenu({
@@ -98,12 +130,12 @@ export default function DashboardView({ taskList, tasksLoading, activeTask, isFo
       y: Math.min(e.clientY, window.innerHeight - 240),
       task
     });
-  };
+  }, []);
 
-  const handleStartFocusWithApps = (taskId) => {
+  const handleStartFocusWithApps = useCallback((taskId) => {
     setPendingFocusTaskId(taskId);
     setShowAppModal(true);
-  };
+  }, []);
 
   const handleAppSelectionConfirm = ({ filterMode, allowedApps }) => {
     const appString = allowedApps.join(',');
@@ -127,40 +159,57 @@ export default function DashboardView({ taskList, tasksLoading, activeTask, isFo
     setEditingTargetApps(false);
   };
 
-  React.useEffect(() => {
+  const selectedTaskId = selectedTask?.id ?? null;
+
+  useEffect(() => {
+    window.electronAPI.onReceiveFromMain("task-created", (data) => {
+      if (data?.taskId) {
+        triggerToast("success", `Created "${data.title}"`, {
+          actionLabel: "Begin Focus",
+          onAction: () => handleStartFocusWithApps(data.taskId),
+        });
+      }
+    });
+  }, [triggerToast, handleStartFocusWithApps]);
+
+  useEffect(() => {
     window.electronAPI.onReceiveFromMain("research-complete", (data) => {
-      if (selectedTask && data.taskId === selectedTask.id) {
+      if (selectedTaskId && data.taskId === selectedTaskId) {
         setResearchTips(data.tips);
       }
     });
 
     window.electronAPI.onReceiveFromMain("task-time-breakdown", (data) => {
-      if (selectedTask && data.taskId === selectedTask.id) {
+      if (selectedTaskId && data.taskId === selectedTaskId) {
         setTaskTimeBreakdown(data);
       }
     });
-  }, [selectedTask]);
+
+    window.electronAPI.onReceiveFromMain("task-detail", ({ task }) => {
+      if (selectedTaskId && task && task.id === selectedTaskId) {
+        setSelectedTask(task);
+      }
+    });
+  }, [selectedTaskId]);
 
   const handleCreateTask = (e) => {
     e.preventDefault();
-    
-    if (!taskTitle.trim()) {
+    setTitleTouched(true);
+
+    const trimmedTitle = taskTitle.trim();
+    if (!trimmedTitle) {
       return;
     }
-
-    let color = "#f0a36e";
-    if (taskPriority === "High") color = "#ff6464";
-    else if (taskPriority === "Low") color = "#6bd8cb";
 
     const parsedTags = taskTags ? JSON.stringify(taskTags.split(',').map(t => t.trim()).filter(Boolean)) : "[]";
 
     const payload = {
-      title: taskTitle.trim(),
+      title: trimmedTitle,
       description: "",
       priority: taskPriority,
       taskType: taskType,
       targetApps: "",
-      color: color,
+      color: PRIORITY_HEX[taskPriority] || PRIORITY_HEX.Medium,
       intervalDays: 1,
       tags: parsedTags,
       notes: "",
@@ -170,75 +219,130 @@ export default function DashboardView({ taskList, tasksLoading, activeTask, isFo
     if (window.electronAPI && window.electronAPI.sendTaskAction) {
       try {
         window.electronAPI.sendTaskAction("createTask", payload);
+        setTaskTitle("");
+        setTitleTouched(false);
+        setTaskPriority("Medium");
+        setTaskType("One-Time");
+        setTaskDeadline("");
+        setTaskTags("");
       } catch (error) {
         console.error("Failed to send createTask IPC:", error);
+        triggerToast("error", "Failed to create task. Please try again.");
       }
     }
-
-    setTaskTitle("");
-    setTaskPriority("Medium");
-    setTaskType("One-Time");
-    setTaskDeadline("");
-    setTaskTags("");
   };
 
-  const handleCompleteTask = (taskId) => {
+  const handleQuickWin = (task) => {
+    window.electronAPI.sendTaskAction("completeTask", { taskId: task.id });
+    const nextCount = quickWinsCount + 1;
+    setQuickWinsCount(nextCount);
+    localStorage.setItem('orbit_quick_wins', String(nextCount));
+    triggerToast("success", `Quick Win! "${task.title}" done (${nextCount} total).`);
+    if (selectedTask && selectedTask.id === task.id) {
+      setSelectedTask(null);
+    }
+  };
+
+  const handleCompleteTask = useCallback((taskId) => {
     window.electronAPI.sendTaskAction("completeTask", { taskId });
-    if (selectedTask && selectedTask.id === taskId) {
-      setSelectedTask(null);
-    }
-  };
+    setSelectedTask(prev => (prev && prev.id === taskId ? null : prev));
+  }, []);
 
-  const handleDeleteTask = (taskId) => {
+  const handleDeleteTask = useCallback((taskId) => {
     window.electronAPI.sendTaskAction("deleteTask", { taskId });
-    if (selectedTask && selectedTask.id === taskId) {
-      setSelectedTask(null);
-    }
-  };
+    setSelectedTask(prev => (prev && prev.id === taskId ? null : prev));
+  }, []);
 
-  const startFocus = (taskId) => {
+  const startFocus = useCallback((taskId) => {
     window.electronAPI.sendTaskAction("startFocus", { taskId });
-  };
+  }, []);
 
-  const stopFocus = () => {
+  const stopFocus = useCallback(() => {
     window.electronAPI.sendTaskAction("stopFocus");
-  };
+  }, []);
 
-  const openTaskDetails = (task) => {
+  const openTaskDetails = useCallback((task) => {
     setSelectedTask(task);
     setResearchTips(null);
     setTaskTimeBreakdown(null);
+    window.electronAPI.sendTaskAction("getTask", { taskId: task.id });
     window.electronAPI.sendTaskAction("getResearch", { taskId: task.id });
     window.electronAPI.sendTaskAction("getTaskTimeBreakdown", { taskId: task.id });
-  };
+  }, []);
 
   // If a task is selected, show the Task Details view
   if (selectedTask) {
     const isThisTaskActive = activeTask && activeTask.id === selectedTask.id;
     return (
       <div className="w-full h-full pb-8 animate-fade-in relative">
-        <button onClick={() => setSelectedTask(null)} className="mb-4 text-on-surface-variant hover:text-primary flex items-center gap-2 transition-colors cursor-pointer active:scale-95">
-          <span className="material-symbols-outlined">arrow_back</span>
-          <span className="font-label-md font-semibold">Back to Dashboard</span>
-        </button>
+        <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 py-3 mb-4 border-b border-outline-variant/40 bg-background/95 backdrop-blur-md">
+          <button
+            type="button"
+            onClick={() => setSelectedTask(null)}
+            className="text-on-surface-variant hover:text-primary flex items-center gap-2 transition-colors cursor-pointer min-h-[40px] px-2 rounded-lg"
+          >
+            <span className="material-symbols-outlined">arrow_back</span>
+            <span className="font-label-md font-semibold">Back to Tasks</span>
+          </button>
 
-        <div className="flex justify-between items-start mb-6">
-          <div>
-            <h2 className="text-headline-lg font-headline-lg font-bold text-on-surface tracking-tight">{selectedTask.title}</h2>
-            <div className="flex gap-2 mt-2">
-              <span className="bg-surface-variant text-on-surface-variant px-2 py-1 rounded text-xs font-bold uppercase">{selectedTask.priority}</span>
-              <span className="bg-surface-variant text-on-surface-variant px-2 py-1 rounded text-xs font-bold uppercase">{selectedTask.type}</span>
-            </div>
-          </div>
-          <div className="flex gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             {!selectedTask.is_completed && (
-              <button onClick={() => handleCompleteTask(selectedTask.id)} className="bg-tertiary-container hover:bg-tertiary text-on-tertiary-fixed px-4 py-2 rounded-xl transition-all shadow-md flex items-center gap-2 font-label-md cursor-pointer active:scale-95">
+              isThisTaskActive ? (
+                <button
+                  type="button"
+                  onClick={stopFocus}
+                  className="bg-error-container text-on-error-container px-4 py-2 rounded-xl font-label-md font-bold cursor-pointer min-h-[44px] flex items-center gap-2"
+                >
+                  <span className="material-symbols-outlined text-[18px]">stop_circle</span>
+                  Stop Focus
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => startFocus(selectedTask.id)}
+                  className="btn-focus px-4 py-2 rounded-xl font-label-md font-bold cursor-pointer min-h-[44px] flex items-center gap-2"
+                >
+                  <span className="material-symbols-outlined text-[18px]">rocket_launch</span>
+                  Begin Focus
+                </button>
+              )
+            )}
+            {!selectedTask.is_completed && (
+              <button
+                type="button"
+                onClick={() => handleQuickWin(selectedTask)}
+                title="2-Minute Rule: Complete as Quick Win (Ctrl+Q)"
+                className="bg-surface-container text-on-surface hover:bg-surface-container-high px-3 py-2 rounded-xl font-label-md cursor-pointer min-h-[44px] flex items-center gap-1.5 border border-outline-variant"
+              >
+                <span className="material-symbols-outlined text-[18px] text-secondary">bolt</span>
+                Quick Win
+              </button>
+            )}
+            {!selectedTask.is_completed && (
+              <button
+                type="button"
+                onClick={() => handleCompleteTask(selectedTask.id)}
+                className="bg-tertiary-container hover:bg-tertiary text-on-tertiary-container px-4 py-2 rounded-xl transition-colors flex items-center gap-2 font-label-md cursor-pointer min-h-[44px]"
+              >
                 <span className="material-symbols-outlined text-[20px]">check</span> Complete
               </button>
             )}
-            <button onClick={() => handleDeleteTask(selectedTask.id)} className="bg-error-container hover:bg-error text-on-error-container px-4 py-2 rounded-xl transition-all shadow-md flex items-center gap-2 font-label-md cursor-pointer active:scale-95">
+            <button
+              type="button"
+              onClick={() => handleDeleteTask(selectedTask.id)}
+              aria-label="Delete task"
+              className="bg-error-container hover:bg-error text-on-error-container px-4 py-2 rounded-xl transition-colors flex items-center gap-2 font-label-md cursor-pointer min-h-[44px]"
+            >
               <span className="material-symbols-outlined text-[20px]">delete</span>
             </button>
+          </div>
+        </div>
+
+        <div className="mb-6">
+          <h2 className="text-headline-lg font-headline-lg font-bold text-on-surface tracking-tight">{selectedTask.title}</h2>
+          <div className="flex gap-2 mt-2">
+            <span className="bg-surface-variant text-on-surface px-2.5 py-1 rounded text-xs font-bold uppercase">{selectedTask.priority}</span>
+            <span className="bg-surface-variant text-on-surface px-2.5 py-1 rounded text-xs font-bold uppercase">{selectedTask.type}</span>
           </div>
         </div>
 
@@ -456,94 +560,141 @@ export default function DashboardView({ taskList, tasksLoading, activeTask, isFo
     }
   };
 
-  const filteredTasks = taskList
-    .filter(t => !t.is_completed)
-    .filter(t => searchTerm === "" || t.title.toLowerCase().includes(searchTerm.toLowerCase()))
-    .filter(t => filterPriority === "" || t.priority === filterPriority)
-    .sort((a, b) => {
-      if (sortBy === "priority") {
-        const pMap = { High: 3, Medium: 2, Low: 1 };
-        return (pMap[b.priority] || 0) - (pMap[a.priority] || 0);
-      }
-      if (sortBy === "dueDate") {
-        if (!a.deadline) return 1;
-        if (!b.deadline) return -1;
-        return new Date(a.deadline) - new Date(b.deadline);
-      }
-      return new Date(b.created_at || 0) - new Date(a.created_at || 0);
-    });
+  const filteredTasks = useMemo(() => {
+    const q = debouncedSearch.trim().toLowerCase();
+    return taskList
+      .filter(t => !t.is_completed)
+      .filter(t => q === "" || t.title.toLowerCase().includes(q))
+      .filter(t => filterPriority === "" || t.priority === filterPriority)
+      .sort((a, b) => {
+        if (sortBy === "priority") {
+          const pMap = { High: 3, Medium: 2, Low: 1 };
+          return (pMap[b.priority] || 0) - (pMap[a.priority] || 0);
+        }
+        if (sortBy === "dueDate") {
+          if (!a.deadline) return 1;
+          if (!b.deadline) return -1;
+          return new Date(a.deadline) - new Date(b.deadline);
+        }
+        return new Date(b.created_at || 0) - new Date(a.created_at || 0);
+      });
+  }, [taskList, debouncedSearch, filterPriority, sortBy]);
 
   // Dashboard View Main
   return (
     <div className="w-full h-full pb-8">
       {/* Header */}
-      <div className="mb-8 mt-2">
-        <div className="flex items-center gap-3 mb-1">
-          <div className="w-1 h-6 rounded-full" style={{ background: "var(--primary)" }} />
-          <h2 className="text-2xl font-extrabold tracking-tight text-on-surface" style={{ letterSpacing: "-0.03em" }}>Dashboard</h2>
+      <div className="mb-6 mt-2 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-3 mb-1">
+            <div className="w-1 h-6 rounded-full" style={{ background: "var(--primary)" }} />
+            <h2 className="text-2xl font-extrabold tracking-tight text-on-surface" style={{ letterSpacing: "-0.03em" }}>Today</h2>
+          </div>
+          <p className="text-sm pl-4 text-on-surface-variant">Manage and track your active tasks.</p>
         </div>
-        <p className="text-sm pl-4 text-on-surface-variant">Manage and track your active missions.</p>
+        {quickWinsCount > 0 && (
+          <div className="text-xs font-semibold text-on-surface-variant bg-surface-container px-3 py-1.5 rounded-xl border border-outline-variant/50 flex items-center gap-1.5">
+            <span className="material-symbols-outlined text-[16px] text-secondary">bolt</span>
+            <span>{quickWinsCount} quick wins</span>
+          </div>
+        )}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-gutter auto-rows-max max-w-7xl">
         <div className="lg:col-span-2 flex flex-col gap-gutter">
           
-          {/* Create Task Form Panel */}
-          <CollapsiblePanel title="Create Task" icon="add_circle">
-            <form onSubmit={handleCreateTask} className="space-y-3">
+          {/* Create Task Form Panel (collapsed by default to reduce working memory load) */}
+          <CollapsiblePanel title="Create Task" icon="add_circle" defaultOpen={false} forceOpen={createPanelOpen}>
+            <form onSubmit={handleCreateTask} className="space-y-3" noValidate>
               <div>
+                <label htmlFor="task-title" className="block text-xs font-semibold text-on-surface-variant mb-1">
+                  Task Title <span className="text-error">*</span>
+                </label>
                 <input
+                  id="task-title"
                   ref={titleInputRef}
                   type="text"
-                  placeholder="What are you working on? (Press Ctrl+N anywhere to focus)"
+                  placeholder="e.g., Review Networking Assignment (Ctrl+N)"
                   className="input-premium"
                   value={taskTitle}
                   onChange={(e) => setTaskTitle(e.target.value)}
+                  onBlur={() => setTitleTouched(true)}
+                  aria-invalid={titleTouched && !taskTitle.trim()}
+                  aria-describedby={titleTouched && !taskTitle.trim() ? "task-title-error" : undefined}
                   required
                 />
+                {titleTouched && !taskTitle.trim() && (
+                  <p id="task-title-error" className="text-xs text-error font-medium mt-1">
+                    Task title is required.
+                  </p>
+                )}
               </div>
 
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 items-center">
-                <input
-                  type="datetime-local"
-                  title="Deadline"
-                  className="input-premium text-xs col-span-1"
-                  value={taskDeadline}
-                  onChange={(e) => setTaskDeadline(e.target.value)}
-                />
-                <input
-                  type="text"
-                  placeholder="Tags (coding, study...)"
-                  className="input-premium text-xs"
-                  value={taskTags}
-                  onChange={(e) => setTaskTags(e.target.value)}
-                />
-                <select
-                  className="input-premium text-xs cursor-pointer"
-                  value={taskPriority}
-                  onChange={(e) => setTaskPriority(e.target.value)}
-                >
-                  <option value="High">🔴 High Priority</option>
-                  <option value="Medium">🟠 Medium Priority</option>
-                  <option value="Low">🟢 Low Priority</option>
-                </select>
-                <select
-                  className="input-premium text-xs cursor-pointer"
-                  value={taskType}
-                  onChange={(e) => setTaskType(e.target.value)}
-                >
-                  <option value="One-Time">One-Time</option>
-                  <option value="Daily">Daily</option>
-                  <option value="Recurring">Recurring</option>
-                </select>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 items-end">
+                <div>
+                  <label htmlFor="task-deadline" className="block text-xs font-semibold text-on-surface-variant mb-1">
+                    Due Date
+                  </label>
+                  <input
+                    id="task-deadline"
+                    type="datetime-local"
+                    className="input-premium text-xs"
+                    value={taskDeadline}
+                    onChange={(e) => setTaskDeadline(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="task-tags" className="block text-xs font-semibold text-on-surface-variant mb-1">
+                    Tags
+                  </label>
+                  <input
+                    id="task-tags"
+                    type="text"
+                    placeholder="e.g., coding, study"
+                    className="input-premium text-xs"
+                    value={taskTags}
+                    onChange={(e) => setTaskTags(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="task-priority" className="block text-xs font-semibold text-on-surface-variant mb-1">
+                    Priority
+                  </label>
+                  <select
+                    id="task-priority"
+                    className="input-premium text-xs cursor-pointer"
+                    value={taskPriority}
+                    onChange={(e) => setTaskPriority(e.target.value)}
+                  >
+                    <option value="High">High Priority</option>
+                    <option value="Medium">Medium Priority</option>
+                    <option value="Low">Low Priority</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="task-type" className="block text-xs font-semibold text-on-surface-variant mb-1">
+                    Schedule
+                  </label>
+                  <select
+                    id="task-type"
+                    className="input-premium text-xs cursor-pointer"
+                    value={taskType}
+                    onChange={(e) => setTaskType(e.target.value)}
+                  >
+                    <option value="One-Time">One-Time</option>
+                    <option value="Daily">Daily</option>
+                    <option value="Recurring">Recurring</option>
+                  </select>
+                </div>
               </div>
 
               <button
                 type="submit"
-                className="btn-primary w-full justify-center text-sm py-2.5 cursor-pointer"
+                disabled={!taskTitle.trim()}
+                className="btn-primary w-full justify-center text-sm py-2.5"
               >
                 <span className="material-symbols-outlined text-[18px]">add_circle</span>
-                Add Mission
+                Create Task
               </button>
             </form>
           </CollapsiblePanel>
@@ -613,127 +764,41 @@ export default function DashboardView({ taskList, tasksLoading, activeTask, isFo
                 </div>
               ) : (
                 <div className="flex flex-col gap-1.5">
-                  {filteredTasks.map((task) => {
-                    const isActive = activeTask && activeTask.id === task.id;
-                    const isSelected = selectedTaskIds.has(task.id);
-                    const PRIORITY_BADGE = {
-                      High: {
-                        color: "var(--error)",
-                        icon: "error",
-                        label: "HIGH",
-                        bg: "bg-error/10 text-error"
-                      },
-                      Medium: {
-                        color: "var(--secondary)",
-                        icon: "warning",
-                        label: "MED",
-                        bg: "bg-secondary/10 text-secondary"
-                      },
-                      Low: {
-                        color: "var(--primary)",
-                        icon: "check_circle",
-                        label: "LOW",
-                        bg: "bg-primary/10 text-primary"
-                      },
-                    };
-                    const badge = PRIORITY_BADGE[task.priority] || PRIORITY_BADGE.Medium;
-
-                    return (
-                      <div
-                        key={task.id}
-                        onClick={() => openTaskDetails(task)}
-                        onContextMenu={(e) => handleTaskContextMenu(e, task)}
-                        className={`group cursor-pointer active:scale-[0.995] transition-all rounded-xl px-3 py-2.5 flex items-center justify-between border ${
-                          isActive
-                            ? "border-primary"
-                            : isSelected
-                            ? "border-primary/50 bg-primary/5"
-                            : "border-outline/10 hover:border-outline/30 hover:bg-surface-variant/20"
-                        }`}
-                        style={{
-                          background: isActive
-                            ? "var(--primary-container)"
-                            : isSelected
-                            ? "var(--surface-container-high)"
-                            : "var(--surface)",
-                        }}
-                      >
-                        <div className="flex items-center gap-2.5 flex-1 min-w-0 pr-2">
-                          {/* Selection Checkbox */}
-                          <div 
-                            onClick={(e) => toggleSelectTask(task.id, e)} 
-                            className="p-1 rounded hover:bg-surface-variant/50 transition-colors text-on-surface-variant flex items-center justify-center cursor-pointer"
-                          >
-                            <span className="material-symbols-outlined text-[16px]">
-                              {isSelected ? "check_box" : "check_box_outline_blank"}
-                            </span>
-                          </div>
-
-                          {/* WCAG 2.1 AA Accessible Priority Badge */}
-                          <div
-                            className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${badge.bg}`}
-                            title={`Priority: ${task.priority}`}
-                          >
-                            <span className="material-symbols-outlined text-[12px]">{badge.icon}</span>
-                            <span>{badge.label}</span>
-                          </div>
-
-                          <div className="flex flex-col min-w-0 flex-1 ml-1">
-                            <span className={`text-xs font-semibold truncate ${
-                              isActive ? "text-primary font-bold" : "text-on-surface"
-                            }`}>
-                              {task.title}
-                            </span>
-                            <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-                              <span className="text-[9px] text-on-surface-variant uppercase tracking-wider">{task.type}</span>
-                              {renderDeadlineBadge(task.deadline)}
-                              {renderTags(task.tags)}
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Action Buttons */}
-                        <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                          {isActive ? (
-                            <>
-                              <span className="text-[9px] bg-primary/20 text-primary px-2 py-0.5 rounded uppercase font-bold tracking-widest animate-pulse hidden sm:inline-block">Live</span>
-                              <button
-                                onClick={stopFocus}
-                                title="Stop Focus"
-                                className="bg-error-container text-on-error-container p-1 rounded-lg transition-all cursor-pointer"
-                              >
-                                <span className="material-symbols-outlined text-[16px]">stop</span>
-                              </button>
-                            </>
-                          ) : (
-                            <button
-                              onClick={() => handleStartFocusWithApps(task.id)}
-                              title="Start Focus"
-                              className="bg-primary-container text-primary hover:bg-primary hover:text-on-primary p-1 rounded-lg transition-all opacity-0 group-hover:opacity-100 cursor-pointer"
-                            >
-                              <span className="material-symbols-outlined text-[16px]">rocket_launch</span>
-                            </button>
-                          )}
-                          <button
-                            onClick={() => handleCompleteTask(task.id)}
-                            title="Complete Task"
-                            className="bg-tertiary-container text-tertiary hover:bg-tertiary hover:text-on-tertiary p-1 rounded-lg transition-all opacity-0 group-hover:opacity-100 cursor-pointer"
-                          >
-                            <span className="material-symbols-outlined text-[16px]">check</span>
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
+                  {filteredTasks.map((task) => (
+                    <TaskRow
+                      key={task.id}
+                      task={task}
+                      isActive={Boolean(activeTask && activeTask.id === task.id)}
+                      isSelected={selectedTaskIds.has(task.id)}
+                      onOpenDetails={openTaskDetails}
+                      onContextMenu={handleTaskContextMenu}
+                      onToggleSelect={toggleSelectTask}
+                      onComplete={handleCompleteTask}
+                      onStartFocus={handleStartFocusWithApps}
+                      onStopFocus={stopFocus}
+                    />
+                  ))}
+                  {tasksTotal > taskList.length && onLoadMoreTasks && (
+                    <button
+                      type="button"
+                      onClick={onLoadMoreTasks}
+                      className="mt-2 w-full py-2 rounded-xl bg-surface hover:bg-surface-container-high text-xs font-semibold text-primary border border-outline-variant cursor-pointer"
+                    >
+                      Show more ({taskList.length} of {tasksTotal})
+                    </button>
+                  )}
                 </div>
               )}
             </div>
           </CollapsiblePanel>
         </div>
 
-        {/* Daily Insights Panel */}
+        {/* Right Column: Daily Review & Daily Insights */}
         <div className="flex flex-col gap-gutter">
-          <CollapsiblePanel title="Daily Insights" icon="lightbulb">
+          <DailyReviewSection triggerToast={triggerToast} />
+
+          {!isBeginnerMode && (
+            <CollapsiblePanel title="Daily Insights" icon="lightbulb" defaultOpen={false} onOpen={() => onRequestAnalytics?.()}>
             <div className="flex flex-col gap-3">
               <div className="bg-surface p-3.5 rounded-xl border border-outline/10 flex gap-3">
                 <span className="material-symbols-outlined text-secondary mt-0.5 text-lg">trending_up</span>
@@ -772,6 +837,7 @@ export default function DashboardView({ taskList, tasksLoading, activeTask, isFo
               </div>
             </div>
           </CollapsiblePanel>
+          )}
         </div>
       </div>
 
@@ -881,11 +947,13 @@ export default function DashboardView({ taskList, tasksLoading, activeTask, isFo
       )}
 
       {showAppModal && (
-        <AppSelectionModal
-          taskId={pendingFocusTaskId}
-          onConfirm={handleAppSelectionConfirm}
-          onCancel={() => { setShowAppModal(false); setPendingFocusTaskId(null); }}
-        />
+        <Suspense fallback={null}>
+          <AppSelectionModal
+            taskId={pendingFocusTaskId}
+            onConfirm={handleAppSelectionConfirm}
+            onCancel={() => { setShowAppModal(false); setPendingFocusTaskId(null); }}
+          />
+        </Suspense>
       )}
     </div>
   );

@@ -5,6 +5,8 @@
   "main": "src/main/main.js",
   "scripts": {
     "dev": "vite",
+    "dev:electron": "set ELECTRON_START_URL=http://localhost:5173&& electron .",
+    "dev:all": "npx concurrently -k \"npm run dev\" \"npx wait-on http://localhost:5173 && npm run dev:electron\"",
     "build": "vite build",
     "start": "electron .",
     "make": "npx electron-builder --win nsis",

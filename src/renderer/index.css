@@ -1,69 +1,9 @@
+/* hallmark-stamp: orbitcore · core-stylesheet · no-transition-all */
+/* Critique: Uses semantic tokens from ./styles/tokens.css and focus/motion rules from ./styles/accessibility.css. */
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
-/* ============================================================
-   THEME CONFIGURATION VARIABLES
-   Overridden dynamically by active theme in useTheme hook
-   ============================================================ */
-:root {
-  --background: #0B0D17;
-  --surface: #131B2E;
-  --surface-container: #171F33;
-  --on-background: #DAE2FD;
-  --on-surface: #DAE2FD;
-  --primary: #6BD8CB;
-  --secondary: #FFBA90;
-  --tertiary: #4AE176;
-  --error: #FFBA90;
-  --outline: #879391;
-  --outline-variant: #3D4947;
-  --surface-variant: #3D4947;
-  --surface-container-low: #0F1B2E;
-  --surface-container-high: #222A3D;
-  --surface-container-highest: #2D3449;
-  --primary-container: #29A195;
-  --on-primary: #003732;
-  --on-primary-container: #00302B;
-  --secondary-container: #EC6A06;
-  --on-secondary: #552100;
-  --tertiary-container: #00A74B;
-  --on-tertiary: #003915;
-  --error-container: #93000A;
-  --on-error: #690005;
-  --on-error-container: #FFDAD6;
-  --on-surface-variant: #BCC9C6;
-}
-
-/* Light mode base colors fallback */
-[data-theme="light"] {
-  --background: #F8FAFC;
-  --surface: #FFFFFF;
-  --surface-container: #F1F5F9;
-  --on-background: #0F172A;
-  --on-surface: #0F172A;
-  --primary: #0D9488;
-  --secondary: #EA580C;
-  --tertiary: #16A34A;
-  --error: #DC2626;
-  --outline: #94A3B8;
-  --outline-variant: #CBD5E1;
-  --surface-variant: #E2E8F0;
-  --surface-container-low: #F8FAFC;
-  --surface-container-high: #E2E8F0;
-  --surface-container-highest: #CBD5E1;
-  --primary-container: #CCFBF1;
-  --on-primary: #FFFFFF;
-  --on-primary-container: #115E59;
-  --secondary-container: #FFEDD5;
-  --on-secondary: #FFFFFF;
-  --tertiary-container: #DCFCE7;
-  --on-tertiary: #FFFFFF;
-  --error-container: #FEE2E2;
-  --on-error: #FFFFFF;
-  --on-error-container: #991B1B;
-  --on-surface-variant: #475569;
-}
 
 /* ============================================================
    BASE STYLES
@@ -72,27 +12,37 @@
   html, body {
     margin: 0;
     padding: 0;
-    font-family: 'Inter', 'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: var(--font-sans);
     background-color: var(--background);
     color: var(--on-background);
     min-height: 100vh;
     width: 100%;
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   h1, h2, h3, h4, .font-space {
-    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    font-family: var(--font-display);
     letter-spacing: -0.02em;
   }
 
   * {
     box-sizing: border-box;
-    transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+  }
+
+  body, nav, main, .card-premium, .input-premium, button {
+    transition: background-color var(--motion-base) ease, color var(--motion-base) ease, border-color var(--motion-base) ease;
   }
 
   input, select, textarea {
     color-scheme: dark;
+  }
+
+  [data-theme="light"] input,
+  [data-theme="light"] select,
+  [data-theme="light"] textarea {
+    color-scheme: light;
   }
 }
 
@@ -119,13 +69,7 @@
     border: none !important;
   }
 
-  /* Keep only subtle outline for focus states */
-  input:focus,
-  select:focus,
-  button:focus {
-    outline: none;
-    box-shadow: inset 0 0 0 2px var(--primary);
-  }
+  /* Focus indicators are governed by styles/accessibility.css (:focus-visible) */
 
   /* ── Scrollbar ─────────────────────── */
   .custom-scrollbar::-webkit-scrollbar {
@@ -165,17 +109,17 @@
   /* ── Input Field ───────────────────── */
   .input-premium {
     background: var(--surface-container-low);
+    border: 1px solid var(--outline-variant);
     border-radius: 10px;
     color: var(--on-surface);
     font-size: 0.875rem;
     padding: 0.6rem 0.9rem;
-    transition: background-color 0.15s ease, box-shadow 0.15s ease;
-    outline: none;
+    transition: background-color var(--motion-fast) ease, border-color var(--motion-fast) ease;
     width: 100%;
   }
   .input-premium::placeholder {
     color: var(--on-surface-variant);
-    opacity: 0.65;
+    opacity: 0.75;
   }
 
   /* ── Primary Button ────────────────── */
@@ -185,22 +129,27 @@
     border: none;
     border-radius: 10px;
     font-weight: 700;
-    font-size: 0.8rem;
-    letter-spacing: 0.03em;
+    font-size: 0.85rem;
+    letter-spacing: 0.02em;
+    min-height: 44px;
     padding: 0.6rem 1.2rem;
     cursor: pointer;
-    transition: all 0.15s ease;
+    transition: background-color var(--motion-fast) ease, transform var(--motion-fast) ease, opacity var(--motion-fast) ease;
     display: inline-flex;
     align-items: center;
     gap: 6px;
     box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
   }
-  .btn-primary:hover {
-    filter: brightness(1.1);
+  .btn-primary:hover:not(:disabled) {
+    filter: brightness(1.08);
     transform: translateY(-1px);
   }
-  .btn-primary:active {
-    transform: scale(0.97);
+  .btn-primary:active:not(:disabled) {
+    transform: scale(var(--button-active-scale));
+  }
+  .btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
   }
 
   /* ── Ghost Button ──────────────────── */
@@ -209,14 +158,15 @@
     color: var(--on-surface-variant);
     border-radius: 8px;
     font-size: 0.8rem;
+    min-height: 36px;
     padding: 0.45rem 0.9rem;
     cursor: pointer;
-    transition: all 0.15s ease;
+    transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease, transform var(--motion-fast) ease;
     display: inline-flex;
     align-items: center;
     gap: 6px;
   }
-  .btn-ghost:hover {
+  .btn-ghost:hover:not(:disabled) {
     background: var(--surface-container-high);
     color: var(--on-surface);
   }
@@ -240,13 +190,13 @@
   }
 
   .animate-slide-in-right {
-    animation: slideInRight 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    animation: slideInRight 280ms var(--ease-spring);
   }
   .animate-slide-out-right {
-    animation: slideOutRight 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    animation: slideOutRight 240ms var(--ease-standard);
   }
   .animate-fade-in {
-    animation: fadeIn 0.25s ease-out;
+    animation: fadeIn 200ms ease-out;
   }
 }
 
