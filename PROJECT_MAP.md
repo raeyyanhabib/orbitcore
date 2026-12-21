@@ -21,7 +21,7 @@ orbitcore/
 │   ├── screenshots/                # 01–06 real UI captures (1440×900)
 │   ├── ARCHITECTURE.md             # Process graph, schema (user_version=2), IPC contract
 │   ├── DESIGN_SYSTEM.md            # Tokens, typography, WCAG AA themes, shortcuts
-│   ├── OrbitCore_Presentation.pptx # 14-slide monochrome + orange project deck
+│   ├── OrbitCore_Presentation.pptx # 14-slide OrbitCore project deck
 │   ├── PERFORMANCE.md              # ORBIT_PERF=1 benchmarks & budgets
 │   ├── PRODUCT.md                  # Personas, feature status, roadmap
 │   └── PROJECT_CONVENTION.md       # Naming, layout, IPC sync & a11y rules

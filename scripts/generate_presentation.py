@@ -1,7 +1,8 @@
 # scripts/generate_presentation.py
 # Generates a 14-slide 16:9 PowerPoint presentation for OrbitCore.
-# Palette: STRICT flat Black (#0A0A0A), White (#FFFFFF), and minimal Bright Orange (#FF5500).
-# ZERO gradients anywhere. Every screenshot is framed preserving exact aspect ratio.
+# Palette: OrbitCore Deep Space Navy (#0B0D17), Crisp Slate-White (#F8FAFC),
+# and minimal WCAG AA Teal accents (#6BD8CB on dark, #0F766E on light).
+# ZERO gradients and ZERO drop shadows anywhere. Screenshots preserve exact aspect ratio.
 
 import os
 from PIL import Image
@@ -17,16 +18,21 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.path.join(ROOT, "docs", "screenshots")
 OUT_PATH = os.path.join(ROOT, "docs", "OrbitCore_Presentation.pptx")
 
-# Strict flat color palette (ZERO gradients)
-BLACK = RGBColor(0x0A, 0x0A, 0x0A)
-DARK_CARD = RGBColor(0x16, 0x16, 0x16)
-DARK_BORDER = RGBColor(0x2E, 0x2E, 0x2E)
-WHITE = RGBColor(0xFF, 0xFF, 0xFF)
-LIGHT_CARD = RGBColor(0xF5, 0xF5, 0xF5)
-LIGHT_BORDER = RGBColor(0xDC, 0xDC, 0xDC)
-MUTED_ON_DARK = RGBColor(0xA3, 0xA3, 0xA3)
-MUTED_ON_LIGHT = RGBColor(0x52, 0x52, 0x52)
-ORANGE = RGBColor(0xFF, 0x55, 0x00)
+# Dark Slides (01, 03, 05, 07, 09, 11, 13) — Deep Space & Electric Teal
+DARK_BG = RGBColor(0x0B, 0x0D, 0x17)        # Deep Space Navy
+DARK_CARD = RGBColor(0x13, 0x1B, 0x2E)      # Elevated Slate Navy
+DARK_BORDER = RGBColor(0x25, 0x32, 0x4D)    # Hairline Navy Border
+LIGHT_TEXT = RGBColor(0xF1, 0xF5, 0xF9)     # Crisp Off-White Ink
+MUTED_ON_DARK = RGBColor(0x94, 0xA3, 0xB8)  # Muted Slate
+ACCENT_DARK = RGBColor(0x6B, 0xD8, 0xCB)    # OrbitCore Electric Teal (~11.6:1 on #0B0D17)
+
+# Light Slides (02, 04, 06, 08, 10, 12, 14) — Crisp Slate-White & Deep Teal
+LIGHT_BG = RGBColor(0xF8, 0xFA, 0xFC)       # Crisp Slate-White
+LIGHT_CARD = RGBColor(0xFF, 0xFF, 0xFF)     # Pure White Surface
+LIGHT_BORDER = RGBColor(0xCB, 0xD5, 0xE1)   # Hairline Slate Border
+DARK_TEXT = RGBColor(0x0F, 0x17, 0x2A)      # Midnight Slate Ink
+MUTED_ON_LIGHT = RGBColor(0x47, 0x55, 0x69) # Muted Slate
+ACCENT_LIGHT = RGBColor(0x0F, 0x76, 0x6E)   # WCAG AA Deep Teal 700 (~5.4:1 on #F8FAFC / #FFFFFF)
 
 FONT_SANS = "Segoe UI"
 FONT_MONO = "Consolas"
@@ -37,13 +43,6 @@ MARGIN_X = Inches(0.65)
 TOTAL_SLIDES = 14
 
 
-def set_bg(slide, color):
-    bg = slide.background
-    fill = bg.fill
-    fill.solid()
-    fill.fore_color.rgb = color
-
-
 def disable_shadow(shape):
     shape.shadow.inherit = False
     spPr = shape._element.spPr
@@ -52,6 +51,13 @@ def disable_shadow(shape):
         if existing is not None:
             spPr.remove(existing)
     spPr.append(etree.Element(qn("a:effectLst")))
+
+
+def set_bg(slide, color):
+    bg = slide.background
+    fill = bg.fill
+    fill.solid()
+    fill.fore_color.rgb = color
 
 
 def add_rect(slide, x, y, w, h, fill_color=None, border_color=None, border_pt=1.0):
@@ -70,7 +76,7 @@ def add_rect(slide, x, y, w, h, fill_color=None, border_color=None, border_pt=1.
     return shape
 
 
-def add_text(slide, x, y, w, h, text, size=14, color=WHITE, bold=False, font=FONT_SANS,
+def add_text(slide, x, y, w, h, text, size=14, color=LIGHT_TEXT, bold=False, font=FONT_SANS,
              align=PP_ALIGN.LEFT, valign=MSO_ANCHOR.TOP, line_spacing=1.18):
     tb = slide.shapes.add_textbox(x, y, w, h)
     tf = tb.text_frame
@@ -97,11 +103,11 @@ def add_text(slide, x, y, w, h, text, size=14, color=WHITE, bold=False, font=FON
 def add_footer(slide, num, is_dark):
     line_col = DARK_BORDER if is_dark else LIGHT_BORDER
     muted = MUTED_ON_DARK if is_dark else MUTED_ON_LIGHT
+    accent = ACCENT_DARK if is_dark else ACCENT_LIGHT
     add_rect(slide, MARGIN_X, Inches(6.92), SLIDE_W - MARGIN_X * 2, Pt(0.75), fill_color=line_col)
     add_text(slide, MARGIN_X, Inches(7.02), Inches(4.0), Inches(0.3),
              "ORBITCORE", size=9.5, color=muted, bold=True, font=FONT_MONO)
 
-    # Right-aligned slide number with orange current slide index
     tb = slide.shapes.add_textbox(SLIDE_W - MARGIN_X - Inches(1.8), Inches(7.02), Inches(1.8), Inches(0.3))
     tf = tb.text_frame
     tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
@@ -112,7 +118,7 @@ def add_footer(slide, num, is_dark):
     r1.font.name = FONT_MONO
     r1.font.size = Pt(10)
     r1.font.bold = True
-    r1.font.color.rgb = ORANGE
+    r1.font.color.rgb = accent
     r2 = p.add_run()
     r2.text = f" / {TOTAL_SLIDES:02d}"
     r2.font.name = FONT_MONO
@@ -121,12 +127,12 @@ def add_footer(slide, num, is_dark):
 
 
 def add_header(slide, section_tag, title, subtitle=None, is_dark=False):
-    fg = WHITE if is_dark else BLACK
+    fg = LIGHT_TEXT if is_dark else DARK_TEXT
     muted = MUTED_ON_DARK if is_dark else MUTED_ON_LIGHT
-    # Thin orange marker + small section tag
-    add_rect(slide, MARGIN_X, Inches(0.55), Inches(0.32), Pt(3), fill_color=ORANGE)
+    accent = ACCENT_DARK if is_dark else ACCENT_LIGHT
+    add_rect(slide, MARGIN_X, Inches(0.55), Inches(0.32), Pt(3), fill_color=accent)
     add_text(slide, MARGIN_X + Inches(0.45), Inches(0.46), Inches(6.0), Inches(0.28),
-             section_tag, size=10, color=ORANGE, bold=True, font=FONT_MONO)
+             section_tag, size=10, color=accent, bold=True, font=FONT_MONO)
     add_text(slide, MARGIN_X, Inches(0.78), Inches(11.8), Inches(0.65),
              title, size=32, color=fg, bold=True, line_spacing=1.08)
     if subtitle:
@@ -157,12 +163,13 @@ def add_framed_image(slide, img_path, box_x, box_y, max_w, max_h, border_color, 
 
 
 def add_point_item(slide, x, y, w, idx_str, heading, body, is_dark):
-    fg = WHITE if is_dark else BLACK
+    fg = LIGHT_TEXT if is_dark else DARK_TEXT
     muted = MUTED_ON_DARK if is_dark else MUTED_ON_LIGHT
     border = DARK_BORDER if is_dark else LIGHT_BORDER
+    accent = ACCENT_DARK if is_dark else ACCENT_LIGHT
     add_rect(slide, x, y, w, Pt(1), fill_color=border)
     add_text(slide, x, y + Inches(0.14), Inches(0.55), Inches(0.3),
-             idx_str, size=11, color=ORANGE, bold=True, font=FONT_MONO)
+             idx_str, size=11, color=accent, bold=True, font=FONT_MONO)
     add_text(slide, x + Inches(0.48), y + Inches(0.11), w - Inches(0.48), Inches(0.34),
              heading, size=15.5, color=fg, bold=True)
     add_text(slide, x + Inches(0.48), y + Inches(0.47), w - Inches(0.48), Inches(0.95),
@@ -175,52 +182,55 @@ def build_deck():
     prs.slide_height = SLIDE_H
     blank = prs.slide_layouts[6]
 
-    # ── SLIDE 01: COVER (Black) ───────────────────────────────────────────────
+    # ── SLIDE 01: COVER (Dark Navy) ───────────────────────────────────────────
     s = prs.slides.add_slide(blank)
-    set_bg(s, BLACK)
-    # Minimal vertical orange accent bar
-    add_rect(s, MARGIN_X, Inches(1.55), Inches(0.08), Inches(3.85), fill_color=ORANGE)
+    set_bg(s, DARK_BG)
+    add_rect(s, MARGIN_X, Inches(1.55), Inches(0.08), Inches(3.85), fill_color=ACCENT_DARK)
     add_text(s, MARGIN_X + Inches(0.35), Inches(1.58), Inches(8.0), Inches(0.35),
-             "LOCAL-FIRST DESKTOP FOCUS ENGINE", size=11, color=ORANGE, bold=True, font=FONT_MONO)
+             "LOCAL-FIRST DESKTOP FOCUS ENGINE", size=11, color=ACCENT_DARK, bold=True, font=FONT_MONO)
     add_text(s, MARGIN_X + Inches(0.35), Inches(2.05), Inches(9.5), Inches(1.35),
-             "OrbitCore", size=78, color=WHITE, bold=True, line_spacing=1.0)
+             "OrbitCore", size=78, color=LIGHT_TEXT, bold=True, line_spacing=1.0)
     add_text(s, MARGIN_X + Inches(0.35), Inches(3.48), Inches(7.2), Inches(0.85),
              "Keyboard-first task tracker, active-window focus monitor,\nand 3D solar orbit widget — running 100% locally on Windows.",
              size=18, color=MUTED_ON_DARK, line_spacing=1.35)
-    # Tech spec strip
     add_rect(s, MARGIN_X + Inches(0.35), Inches(4.78), Inches(6.9), Pt(1), fill_color=DARK_BORDER)
     add_text(s, MARGIN_X + Inches(0.35), Inches(4.95), Inches(8.5), Inches(0.35),
              "ELECTRON 42   /   REACT 19   /   THREE.JS   /   PYTHON   /   SQLITE WAL",
-             size=10.5, color=WHITE, font=FONT_MONO)
+             size=10.5, color=LIGHT_TEXT, font=FONT_MONO)
 
-    # Geometric flat orbit motif on the right (no gradients)
+    # Geometric flat orbit motif on the right (no gradients, no shadows)
     cx, cy = Inches(10.55), Inches(3.55)
     ring_outer = s.shapes.add_shape(MSO_SHAPE.OVAL, cx - Inches(1.75), cy - Inches(1.75), Inches(3.5), Inches(3.5))
     ring_outer.fill.background()
     ring_outer.line.color.rgb = DARK_BORDER
     ring_outer.line.width = Pt(1.5)
+    disable_shadow(ring_outer)
     ring_mid = s.shapes.add_shape(MSO_SHAPE.OVAL, cx - Inches(1.15), cy - Inches(1.15), Inches(2.3), Inches(2.3))
     ring_mid.fill.background()
-    ring_mid.line.color.rgb = WHITE
+    ring_mid.line.color.rgb = LIGHT_TEXT
     ring_mid.line.width = Pt(1.2)
+    disable_shadow(ring_mid)
     sun = s.shapes.add_shape(MSO_SHAPE.OVAL, cx - Inches(0.42), cy - Inches(0.42), Inches(0.84), Inches(0.84))
     sun.fill.solid()
-    sun.fill.fore_color.rgb = ORANGE
+    sun.fill.fore_color.rgb = ACCENT_DARK
     sun.line.fill.background()
+    disable_shadow(sun)
     p1 = s.shapes.add_shape(MSO_SHAPE.OVAL, cx + Inches(0.95), cy - Inches(0.65), Inches(0.30), Inches(0.30))
     p1.fill.solid()
-    p1.fill.fore_color.rgb = WHITE
+    p1.fill.fore_color.rgb = LIGHT_TEXT
     p1.line.fill.background()
+    disable_shadow(p1)
     p2 = s.shapes.add_shape(MSO_SHAPE.OVAL, cx - Inches(1.62), cy + Inches(0.70), Inches(0.20), Inches(0.20))
     p2.fill.solid()
-    p2.fill.fore_color.rgb = WHITE
+    p2.fill.fore_color.rgb = LIGHT_TEXT
     p2.line.fill.background()
+    disable_shadow(p2)
 
     add_footer(s, 1, True)
 
-    # ── SLIDE 02: THE PROBLEM (White) ─────────────────────────────────────────
+    # ── SLIDE 02: THE PROBLEM (Light Slate-White) ─────────────────────────────
     s = prs.slides.add_slide(blank)
-    set_bg(s, WHITE)
+    set_bg(s, LIGHT_BG)
     add_header(s, "01 / PROBLEM", "Focus Tools Fail When They Add Friction",
                "Students and engineers lose deep work to fragmented apps, cloud bloat, and passive checklists.", False)
 
@@ -239,19 +249,19 @@ def build_deck():
     for i, (num, head, desc) in enumerate(cols):
         x = MARGIN_X + i * (cw + gap)
         add_rect(s, x, cy_top, cw, ch, fill_color=LIGHT_CARD, border_color=LIGHT_BORDER, border_pt=1.0)
-        add_rect(s, x, cy_top, cw, Pt(3.5), fill_color=ORANGE)
+        add_rect(s, x, cy_top, cw, Pt(3.5), fill_color=ACCENT_LIGHT)
         add_text(s, x + Inches(0.32), cy_top + Inches(0.38), Inches(1.0), Inches(0.45),
-                 num, size=24, color=ORANGE, bold=True, font=FONT_MONO)
+                 num, size=24, color=ACCENT_LIGHT, bold=True, font=FONT_MONO)
         add_text(s, x + Inches(0.32), cy_top + Inches(1.02), cw - Inches(0.64), Inches(0.72),
-                 head, size=17.5, color=BLACK, bold=True, line_spacing=1.15)
+                 head, size=17.5, color=DARK_TEXT, bold=True, line_spacing=1.15)
         add_text(s, x + Inches(0.32), cy_top + Inches(1.88), cw - Inches(0.64), Inches(1.85),
                  desc, size=13, color=MUTED_ON_LIGHT, line_spacing=1.35)
 
     add_footer(s, 2, False)
 
-    # ── SLIDE 03: WHAT ORBITCORE DOES (Black) ─────────────────────────────────
+    # ── SLIDE 03: WHAT ORBITCORE DOES (Dark Navy) ─────────────────────────────
     s = prs.slides.add_slide(blank)
-    set_bg(s, BLACK)
+    set_bg(s, DARK_BG)
     add_header(s, "02 / OVERVIEW", "What OrbitCore Does",
                "One lightweight Windows app combining task capture, real focus tracking, analytics, and spatial awareness.", True)
 
@@ -275,19 +285,19 @@ def build_deck():
         x = MARGIN_X + col * (qw + qx_gap)
         y = Inches(2.15) + row * (qh + qy_gap)
         add_rect(s, x, y, qw, qh, fill_color=DARK_CARD, border_color=DARK_BORDER, border_pt=1.0)
-        add_rect(s, x, y, Inches(0.06), qh, fill_color=ORANGE)
+        add_rect(s, x, y, Inches(0.06), qh, fill_color=ACCENT_DARK)
         add_text(s, x + Inches(0.32), y + Inches(0.28), Inches(0.6), Inches(0.32),
-                 num, size=11, color=ORANGE, bold=True, font=FONT_MONO)
+                 num, size=11, color=ACCENT_DARK, bold=True, font=FONT_MONO)
         add_text(s, x + Inches(0.32), y + Inches(0.60), qw - Inches(0.55), Inches(0.42),
-                 head, size=18, color=WHITE, bold=True)
+                 head, size=18, color=LIGHT_TEXT, bold=True)
         add_text(s, x + Inches(0.32), y + Inches(1.06), qw - Inches(0.58), Inches(0.8),
                  desc, size=13, color=MUTED_ON_DARK, line_spacing=1.32)
 
     add_footer(s, 3, True)
 
-    # ── SLIDE 04: TODAY WORKSPACE SCREENSHOT 01 (White) ───────────────────────
+    # ── SLIDE 04: TODAY WORKSPACE SCREENSHOT 01 (Light Slate-White) ───────────
     s = prs.slides.add_slide(blank)
-    set_bg(s, WHITE)
+    set_bg(s, LIGHT_BG)
     add_header(s, "03 / PRODUCT TOUR", "Today Workspace",
                "Clear visual hierarchy puts one active focus action front and center.", False)
 
@@ -304,9 +314,9 @@ def build_deck():
 
     add_footer(s, 4, False)
 
-    # ── SLIDE 05: PROGRESSIVE CAPTURE & INSIGHTS SCREENSHOT 02 (Black) ────────
+    # ── SLIDE 05: PROGRESSIVE CAPTURE & INSIGHTS SCREENSHOT 02 (Dark Navy) ────
     s = prs.slides.add_slide(blank)
-    set_bg(s, BLACK)
+    set_bg(s, DARK_BG)
     add_header(s, "04 / PRODUCT TOUR", "Progressive Capture & Daily Insights",
                "Fields stay tucked away until needed, reducing visual noise and working memory load.", True)
 
@@ -324,9 +334,9 @@ def build_deck():
 
     add_footer(s, 5, True)
 
-    # ── SLIDE 06: ANALYTICS DASHBOARD SCREENSHOT 03 (White) ───────────────────
+    # ── SLIDE 06: ANALYTICS DASHBOARD SCREENSHOT 03 (Light Slate-White) ───────
     s = prs.slides.add_slide(blank)
-    set_bg(s, WHITE)
+    set_bg(s, LIGHT_BG)
     add_header(s, "05 / PRODUCT TOUR", "Focus Analytics & Heatmap",
                "Instant metrics backed by SQLite daily_focus rollups instead of slow full-table scans.", False)
 
@@ -341,9 +351,9 @@ def build_deck():
 
     add_footer(s, 6, False)
 
-    # ── SLIDE 07: 3D SOLAR ORBIT MODE SCREENSHOT 06 (Black) ───────────────────
+    # ── SLIDE 07: 3D SOLAR ORBIT MODE SCREENSHOT 06 (Dark Navy) ───────────────
     s = prs.slides.add_slide(blank)
-    set_bg(s, BLACK)
+    set_bg(s, DARK_BG)
     add_header(s, "06 / PRODUCT TOUR", "3D Solar Orbit Mode (Ctrl+O)",
                "A calm spatial HUD that keeps your highest-priority work visible without stealing focus.", True)
 
@@ -360,9 +370,9 @@ def build_deck():
 
     add_footer(s, 7, True)
 
-    # ── SLIDE 08: THEMES & SETTINGS SCREENSHOTS 04 & 05 (White) ───────────────
+    # ── SLIDE 08: THEMES & SETTINGS SCREENSHOTS 04 & 05 (Light Slate-White) ───
     s = prs.slides.add_slide(blank)
-    set_bg(s, WHITE)
+    set_bg(s, LIGHT_BG)
     add_header(s, "07 / ACCESSIBILITY & THEMES", "WCAG 2.2 AA Themes & Settings",
                "Six semantic palettes with real-token preview swatches and zero-shift monospace sliders.", False)
 
@@ -380,13 +390,13 @@ def build_deck():
              fill_color=LIGHT_CARD, border_color=LIGHT_BORDER, border_pt=1.0)
     add_text(s, MARGIN_X + Inches(0.20), Inches(6.14), SLIDE_W - MARGIN_X * 2 - Inches(0.40), Inches(0.54),
              "Offline Plus Jakarta Sans + JetBrains Mono   |   44x44px Hit Targets   |   Instant :focus-visible Rings   |   prefers-reduced-motion",
-             size=9.8, color=BLACK, bold=True, font=FONT_MONO, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE)
+             size=9.8, color=DARK_TEXT, bold=True, font=FONT_MONO, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE)
 
     add_footer(s, 8, False)
 
-    # ── SLIDE 09: SYSTEM ARCHITECTURE DIAGRAM (Black) ─────────────────────────
+    # ── SLIDE 09: SYSTEM ARCHITECTURE DIAGRAM (Dark Navy) ─────────────────────
     s = prs.slides.add_slide(blank)
-    set_bg(s, BLACK)
+    set_bg(s, DARK_BG)
     add_header(s, "08 / HOW IT WORKS", "Multi-Process System Architecture",
                "Strict process isolation connects a responsive React UI to a single-writer Python SQLite backend.", True)
 
@@ -404,24 +414,24 @@ def build_deck():
     ny = Inches(2.55)
     for i, (ntitle, npath, nrole) in enumerate(nodes):
         nx = MARGIN_X + i * (nw + ngap)
-        border = ORANGE if i == 3 else DARK_BORDER
+        border = ACCENT_DARK if i == 3 else DARK_BORDER
         add_rect(s, nx, ny, nw, nh, fill_color=DARK_CARD, border_color=border, border_pt=1.5 if i == 3 else 1.0)
-        add_rect(s, nx, ny, nw, Pt(3), fill_color=ORANGE if i in (0, 3, 5) else WHITE)
+        add_rect(s, nx, ny, nw, Pt(3), fill_color=ACCENT_DARK if i in (0, 3, 5) else LIGHT_TEXT)
         add_text(s, nx + Inches(0.14), ny + Inches(0.26), nw - Inches(0.28), Inches(0.66),
-                 ntitle, size=12.5, color=WHITE, bold=True, align=PP_ALIGN.CENTER, line_spacing=1.18)
+                 ntitle, size=12.5, color=LIGHT_TEXT, bold=True, align=PP_ALIGN.CENTER, line_spacing=1.18)
         add_text(s, nx + Inches(0.14), ny + Inches(1.06), nw - Inches(0.28), Inches(0.55),
                  npath, size=10, color=MUTED_ON_DARK, font=FONT_MONO, align=PP_ALIGN.CENTER, line_spacing=1.22)
         add_text(s, nx + Inches(0.14), ny + Inches(1.66), nw - Inches(0.28), Inches(0.28),
-                 nrole, size=9.5, color=ORANGE, bold=True, font=FONT_MONO, align=PP_ALIGN.CENTER)
+                 nrole, size=9.5, color=ACCENT_DARK, bold=True, font=FONT_MONO, align=PP_ALIGN.CENTER)
 
         if i < len(nodes) - 1:
             ax = nx + nw + Inches(0.05)
             arr = s.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW, ax, ny + Inches(0.92), Inches(0.19), Inches(0.20))
             arr.fill.solid()
-            arr.fill.fore_color.rgb = ORANGE
+            arr.fill.fore_color.rgb = ACCENT_DARK
             arr.line.fill.background()
+            disable_shadow(arr)
 
-    # Protocol strip below diagram
     strip_y = Inches(5.12)
     specs = [
         ("contextIsolation: true", "No Node.js in renderer; all IPC validated against allowedActions."),
@@ -434,15 +444,15 @@ def build_deck():
         sx = MARGIN_X + i * (sw + sgap)
         add_rect(s, sx, strip_y, sw, Inches(1.22), fill_color=DARK_CARD, border_color=DARK_BORDER, border_pt=1.0)
         add_text(s, sx + Inches(0.24), strip_y + Inches(0.20), sw - Inches(0.48), Inches(0.32),
-                 st, size=12, color=ORANGE, bold=True, font=FONT_MONO)
+                 st, size=12, color=ACCENT_DARK, bold=True, font=FONT_MONO)
         add_text(s, sx + Inches(0.24), strip_y + Inches(0.56), sw - Inches(0.48), Inches(0.58),
                  sd, size=11.5, color=MUTED_ON_DARK, line_spacing=1.25)
 
     add_footer(s, 9, True)
 
-    # ── SLIDE 10: FOCUS ENGINE & BATCHED IPC (White) ──────────────────────────
+    # ── SLIDE 10: FOCUS ENGINE & BATCHED IPC (Light Slate-White) ──────────────
     s = prs.slides.add_slide(blank)
-    set_bg(s, WHITE)
+    set_bg(s, LIGHT_BG)
     add_header(s, "09 / HOW IT WORKS", "Focus Engine & Batched IPC",
                "Event-driven session control and delta messaging keep CPU and memory overhead minimal.", False)
 
@@ -452,9 +462,9 @@ def build_deck():
 
     # Left Panel: Active Window Enforcement
     add_rect(s, MARGIN_X, py, pw, ph, fill_color=LIGHT_CARD, border_color=LIGHT_BORDER, border_pt=1.0)
-    add_rect(s, MARGIN_X, py, pw, Pt(3.5), fill_color=ORANGE)
+    add_rect(s, MARGIN_X, py, pw, Pt(3.5), fill_color=ACCENT_LIGHT)
     add_text(s, MARGIN_X + Inches(0.34), py + Inches(0.30), pw - Inches(0.68), Inches(0.4),
-             "Active Window Enforcement", size=19, color=BLACK, bold=True)
+             "Active Window Enforcement", size=19, color=DARK_TEXT, bold=True)
     left_rows = [
         ("Session Lifecycle", "threading.Event + session ID prevents duplicate polling loops."),
         ("Lazy Win32 Imports", "pywin32, psutil, and DDG load only on first use."),
@@ -464,18 +474,18 @@ def build_deck():
     ]
     for i, (h, b) in enumerate(left_rows):
         ry = py + Inches(0.92) + i * Inches(0.68)
-        add_rect(s, MARGIN_X + Inches(0.34), ry + Inches(0.08), Inches(0.08), Inches(0.08), fill_color=ORANGE)
+        add_rect(s, MARGIN_X + Inches(0.34), ry + Inches(0.08), Inches(0.08), Inches(0.08), fill_color=ACCENT_LIGHT)
         add_text(s, MARGIN_X + Inches(0.56), ry, pw - Inches(0.9), Inches(0.28),
-                 h, size=13, color=BLACK, bold=True)
+                 h, size=13, color=DARK_TEXT, bold=True)
         add_text(s, MARGIN_X + Inches(0.56), ry + Inches(0.27), pw - Inches(0.9), Inches(0.34),
                  b, size=11.2, color=MUTED_ON_LIGHT, line_spacing=1.2)
 
     # Right Panel: Batched & Delta IPC
     rx_p = MARGIN_X + pw + Inches(0.35)
     add_rect(s, rx_p, py, pw, ph, fill_color=LIGHT_CARD, border_color=LIGHT_BORDER, border_pt=1.0)
-    add_rect(s, rx_p, py, pw, Pt(3.5), fill_color=BLACK)
+    add_rect(s, rx_p, py, pw, Pt(3.5), fill_color=DARK_TEXT)
     add_text(s, rx_p + Inches(0.34), py + Inches(0.30), pw - Inches(0.68), Inches(0.4),
-             "Batched & Delta IPC Channels", size=19, color=BLACK, bold=True)
+             "Batched & Delta IPC Channels", size=19, color=DARK_TEXT, bold=True)
     right_rows = [
         ("getBootstrap -> bootstrap", "Single startup payload replaces three separate round trips."),
         ("getTaskList -> tasks-page", "Paginated slim rows with Show More loading for large backlogs."),
@@ -485,17 +495,17 @@ def build_deck():
     ]
     for i, (h, b) in enumerate(right_rows):
         ry = py + Inches(0.92) + i * Inches(0.68)
-        add_rect(s, rx_p + Inches(0.34), ry + Inches(0.08), Inches(0.08), Inches(0.08), fill_color=BLACK)
+        add_rect(s, rx_p + Inches(0.34), ry + Inches(0.08), Inches(0.08), Inches(0.08), fill_color=DARK_TEXT)
         add_text(s, rx_p + Inches(0.56), ry, pw - Inches(0.9), Inches(0.28),
-                 h, size=12, color=BLACK, bold=True, font=FONT_MONO)
+                 h, size=12, color=DARK_TEXT, bold=True, font=FONT_MONO)
         add_text(s, rx_p + Inches(0.56), ry + Inches(0.26), pw - Inches(0.9), Inches(0.38),
                  b, size=11.5, color=MUTED_ON_LIGHT, line_spacing=1.2)
 
     add_footer(s, 10, False)
 
-    # ── SLIDE 11: PERFORMANCE & RELIABILITY (Black) ───────────────────────────
+    # ── SLIDE 11: PERFORMANCE & RELIABILITY (Dark Navy) ───────────────────────
     s = prs.slides.add_slide(blank)
-    set_bg(s, BLACK)
+    set_bg(s, DARK_BG)
     add_header(s, "10 / PERFORMANCE", "Engineered Performance & Budgets",
                "Measured budgets enforced via ORBIT_PERF=1 instrumentation and a 200k-log seed database.", True)
 
@@ -512,15 +522,14 @@ def build_deck():
     for i, (val, label, desc) in enumerate(kpis):
         x = MARGIN_X + i * (kw + kgap)
         add_rect(s, x, ky, kw, kh, fill_color=DARK_CARD, border_color=DARK_BORDER, border_pt=1.0)
-        add_rect(s, x, ky, kw, Pt(3), fill_color=ORANGE)
+        add_rect(s, x, ky, kw, Pt(3), fill_color=ACCENT_DARK)
         add_text(s, x + Inches(0.26), ky + Inches(0.45), kw - Inches(0.52), Inches(0.75),
-                 val, size=36, color=WHITE, bold=True, font=FONT_MONO)
+                 val, size=36, color=LIGHT_TEXT, bold=True, font=FONT_MONO)
         add_text(s, x + Inches(0.26), ky + Inches(1.28), kw - Inches(0.52), Inches(0.38),
-                 label, size=13.5, color=ORANGE, bold=True)
+                 label, size=13.5, color=ACCENT_DARK, bold=True)
         add_text(s, x + Inches(0.26), ky + Inches(1.75), kw - Inches(0.52), Inches(0.9),
                  desc, size=12, color=MUTED_ON_DARK, line_spacing=1.3)
 
-    # Bottom engineering highlights bar
     by = Inches(5.38)
     add_rect(s, MARGIN_X, by, SLIDE_W - MARGIN_X * 2, Inches(1.12), fill_color=DARK_CARD, border_color=DARK_BORDER, border_pt=1.0)
     highlights = [
@@ -531,14 +540,14 @@ def build_deck():
     hw = Inches(3.70)
     for i, (ht, hd) in enumerate(highlights):
         hx = MARGIN_X + Inches(0.28) + i * (hw + Inches(0.20))
-        add_text(s, hx, by + Inches(0.18), hw, Inches(0.28), ht, size=12, color=WHITE, bold=True)
+        add_text(s, hx, by + Inches(0.18), hw, Inches(0.28), ht, size=12, color=LIGHT_TEXT, bold=True)
         add_text(s, hx, by + Inches(0.48), hw, Inches(0.52), hd, size=10.8, color=MUTED_ON_DARK, line_spacing=1.22)
 
     add_footer(s, 11, True)
 
-    # ── SLIDE 12: CORE BENEFITS (White) ───────────────────────────────────────
+    # ── SLIDE 12: CORE BENEFITS (Light Slate-White) ───────────────────────────
     s = prs.slides.add_slide(blank)
-    set_bg(s, WHITE)
+    set_bg(s, LIGHT_BG)
     add_header(s, "11 / BENEFITS", "Why OrbitCore Matters",
                "Designed around human attention limits, data ownership, and everyday desktop reliability.", False)
 
@@ -558,19 +567,19 @@ def build_deck():
         x = MARGIN_X + col * (qw + qx_gap)
         y = Inches(2.15) + row * (qh + qy_gap)
         add_rect(s, x, y, qw, qh, fill_color=LIGHT_CARD, border_color=LIGHT_BORDER, border_pt=1.0)
-        add_rect(s, x, y, Inches(0.06), qh, fill_color=ORANGE)
+        add_rect(s, x, y, Inches(0.06), qh, fill_color=ACCENT_LIGHT)
         add_text(s, x + Inches(0.32), y + Inches(0.28), Inches(0.6), Inches(0.32),
-                 num, size=11, color=ORANGE, bold=True, font=FONT_MONO)
+                 num, size=11, color=ACCENT_LIGHT, bold=True, font=FONT_MONO)
         add_text(s, x + Inches(0.32), y + Inches(0.58), qw - Inches(0.55), Inches(0.42),
-                 head, size=18.5, color=BLACK, bold=True)
+                 head, size=18.5, color=DARK_TEXT, bold=True)
         add_text(s, x + Inches(0.32), y + Inches(1.06), qw - Inches(0.58), Inches(0.82),
                  desc, size=13, color=MUTED_ON_LIGHT, line_spacing=1.32)
 
     add_footer(s, 12, False)
 
-    # ── SLIDE 13: CLEAN PROJECT STRUCTURE (Black) ─────────────────────────────
+    # ── SLIDE 13: CLEAN PROJECT STRUCTURE (Dark Navy) ─────────────────────────
     s = prs.slides.add_slide(blank)
-    set_bg(s, BLACK)
+    set_bg(s, DARK_BG)
     add_header(s, "12 / ARCHITECTURE MAP", "Clean Project Structure",
                "Reorganized into clear domain boundaries mirroring modern full-stack conventions.", True)
 
@@ -607,9 +616,9 @@ def build_deck():
     )
     add_rect(s, MARGIN_X, Inches(1.98), Inches(6.95), Inches(4.72),
              fill_color=DARK_CARD, border_color=DARK_BORDER, border_pt=1.0)
-    add_rect(s, MARGIN_X, Inches(1.98), Inches(6.95), Pt(3), fill_color=ORANGE)
+    add_rect(s, MARGIN_X, Inches(1.98), Inches(6.95), Pt(3), fill_color=ACCENT_DARK)
     add_text(s, MARGIN_X + Inches(0.28), Inches(2.14), Inches(6.45), Inches(4.42),
-             tree_text, size=8.6, color=WHITE, font=FONT_MONO, line_spacing=1.09)
+             tree_text, size=8.6, color=LIGHT_TEXT, font=FONT_MONO, line_spacing=1.09)
 
     sx_r = Inches(7.95)
     sw_r = Inches(4.73)
@@ -626,23 +635,22 @@ def build_deck():
     for i, (tag, head, desc) in enumerate(layers):
         ly = Inches(2.05) + i * Inches(1.18)
         add_rect(s, sx_r, ly, sw_r, Inches(1.02), fill_color=DARK_CARD, border_color=DARK_BORDER, border_pt=1.0)
-        add_rect(s, sx_r, ly, Inches(0.06), Inches(1.02), fill_color=ORANGE if i < 3 else WHITE)
+        add_rect(s, sx_r, ly, Inches(0.06), Inches(1.02), fill_color=ACCENT_DARK if i < 3 else LIGHT_TEXT)
         add_text(s, sx_r + Inches(0.24), ly + Inches(0.14), Inches(1.8), Inches(0.26),
-                 tag, size=10, color=ORANGE, bold=True, font=FONT_MONO)
+                 tag, size=10, color=ACCENT_DARK, bold=True, font=FONT_MONO)
         add_text(s, sx_r + Inches(0.24), ly + Inches(0.36), sw_r - Inches(0.42), Inches(0.28),
-                 head, size=13.5, color=WHITE, bold=True)
+                 head, size=13.5, color=LIGHT_TEXT, bold=True)
         add_text(s, sx_r + Inches(0.24), ly + Inches(0.64), sw_r - Inches(0.42), Inches(0.34),
                  desc, size=10.8, color=MUTED_ON_DARK, line_spacing=1.18)
 
     add_footer(s, 13, True)
 
-    # ── SLIDE 14: TECH STACK & ROADMAP (White) ────────────────────────────────
+    # ── SLIDE 14: TECH STACK & ROADMAP (Light Slate-White) ────────────────────
     s = prs.slides.add_slide(blank)
-    set_bg(s, WHITE)
+    set_bg(s, LIGHT_BG)
     add_header(s, "13 / STACK & ROADMAP", "Technology Stack & Next Milestones",
                "Modern, battle-tested local-first technologies paired with a focused product roadmap.", False)
 
-    # Left: flat Tech Stack table
     tx = MARGIN_X
     tw = Inches(5.85)
     ty = Inches(2.06)
@@ -656,26 +664,24 @@ def build_deck():
         ("QA & Tooling", "Playwright Chromium, python-pptx, ORBIT_PERF=1"),
     ]
     row_h = Inches(0.45)
-    # Table header
-    add_rect(s, tx, ty, tw, row_h, fill_color=BLACK)
-    add_text(s, tx + Inches(0.22), ty + Inches(0.13), Inches(1.9), Inches(0.26),
-             "LAYER", size=10, color=ORANGE, bold=True, font=FONT_MONO)
-    add_text(s, tx + Inches(2.15), ty + Inches(0.13), Inches(3.5), Inches(0.26),
-             "TECHNOLOGY", size=10, color=WHITE, bold=True, font=FONT_MONO)
+    add_rect(s, tx, ty, tw, row_h, fill_color=DARK_BG)
+    add_text(s, tx + Inches(0.22), ty + Inches(0.11), Inches(1.9), Inches(0.26),
+             "LAYER", size=10, color=ACCENT_DARK, bold=True, font=FONT_MONO)
+    add_text(s, tx + Inches(2.15), ty + Inches(0.11), Inches(3.5), Inches(0.26),
+             "TECHNOLOGY", size=10, color=LIGHT_TEXT, bold=True, font=FONT_MONO)
     for i, (layer, tech) in enumerate(stack_rows):
         ry = ty + (i + 1) * row_h
-        bg = LIGHT_CARD if i % 2 == 0 else WHITE
+        bg = LIGHT_CARD if i % 2 == 0 else LIGHT_BG
         add_rect(s, tx, ry, tw, row_h, fill_color=bg, border_color=LIGHT_BORDER, border_pt=0.75)
-        add_text(s, tx + Inches(0.22), ry + Inches(0.12), Inches(1.9), Inches(0.28),
-                 layer, size=11.5, color=BLACK, bold=True)
-        add_text(s, tx + Inches(2.15), ry + Inches(0.12), Inches(3.55), Inches(0.28),
+        add_text(s, tx + Inches(0.22), ry + Inches(0.10), Inches(1.9), Inches(0.26),
+                 layer, size=11.5, color=DARK_TEXT, bold=True)
+        add_text(s, tx + Inches(2.15), ry + Inches(0.10), Inches(3.55), Inches(0.26),
                  tech, size=11.2, color=MUTED_ON_LIGHT)
 
-    # Right: Roadmap
     rmx = Inches(6.90)
     rmw = Inches(5.78)
     add_text(s, rmx, Inches(2.10), rmw, Inches(0.32),
-             "PLANNED ROADMAP", size=10.5, color=ORANGE, bold=True, font=FONT_MONO)
+             "PLANNED ROADMAP", size=10.5, color=ACCENT_LIGHT, bold=True, font=FONT_MONO)
     roadmap = [
         ("01", "Projects Sidebar", "Focused 5–8 project cap to keep weekly work scannable."),
         ("02", "Suggested Tag Set", "Quick presets (@waiting, @review, @blocked, @today)."),
@@ -686,20 +692,19 @@ def build_deck():
         ry = Inches(2.50) + i * Inches(0.84)
         add_rect(s, rmx, ry, rmw, Inches(0.72), fill_color=LIGHT_CARD, border_color=LIGHT_BORDER, border_pt=0.75)
         add_text(s, rmx + Inches(0.22), ry + Inches(0.20), Inches(0.45), Inches(0.32),
-                 num, size=12, color=ORANGE, bold=True, font=FONT_MONO)
+                 num, size=12, color=ACCENT_LIGHT, bold=True, font=FONT_MONO)
         add_text(s, rmx + Inches(0.72), ry + Inches(0.11), rmw - Inches(0.9), Inches(0.28),
-                 head, size=13, color=BLACK, bold=True)
+                 head, size=13, color=DARK_TEXT, bold=True)
         add_text(s, rmx + Inches(0.72), ry + Inches(0.38), rmw - Inches(0.9), Inches(0.28),
                  desc, size=11.2, color=MUTED_ON_LIGHT)
 
-    # Closing banner
     by_end = Inches(6.05)
-    add_rect(s, MARGIN_X, by_end, SLIDE_W - MARGIN_X * 2, Inches(0.68), fill_color=BLACK)
-    add_rect(s, MARGIN_X, by_end, Inches(0.10), Inches(0.68), fill_color=ORANGE)
+    add_rect(s, MARGIN_X, by_end, SLIDE_W - MARGIN_X * 2, Inches(0.68), fill_color=DARK_BG)
+    add_rect(s, MARGIN_X, by_end, Inches(0.10), Inches(0.68), fill_color=ACCENT_DARK)
     add_text(s, MARGIN_X + Inches(0.35), by_end + Inches(0.20), Inches(7.0), Inches(0.32),
-             "OrbitCore — Focus locally. Ship deeply.", size=15, color=WHITE, bold=True)
+             "OrbitCore — Focus locally. Ship deeply.", size=15, color=LIGHT_TEXT, bold=True)
     add_text(s, SLIDE_W - MARGIN_X - Inches(4.5), by_end + Inches(0.22), Inches(4.25), Inches(0.28),
-             "github.com/raeyyanhabib/orbitcore", size=11, color=ORANGE, bold=True, font=FONT_MONO, align=PP_ALIGN.RIGHT)
+             "github.com/raeyyanhabib/orbitcore", size=11, color=ACCENT_DARK, bold=True, font=FONT_MONO, align=PP_ALIGN.RIGHT)
 
     add_footer(s, 14, False)
 

@@ -52,7 +52,7 @@ orbitcore/
 │   ├── screenshots/                # Zero-padded captures (01–06)
 │   ├── ARCHITECTURE.md             # Process graph, IPC contract, DB schema
 │   ├── DESIGN_SYSTEM.md            # Tokens, WCAG AA contrast, keyboard shortcuts
-│   ├── OrbitCore_Presentation.pptx # 14-slide monochrome + orange project deck
+│   ├── OrbitCore_Presentation.pptx # 14-slide OrbitCore project deck
 │   ├── PERFORMANCE.md              # Benchmarks, checkpoints, budgets
 │   ├── PRODUCT.md                  # Personas, feature status, roadmap
 │   └── PROJECT_CONVENTION.md       # Naming, layout, and accessibility rules
