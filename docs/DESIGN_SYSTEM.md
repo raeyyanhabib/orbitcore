@@ -1,9 +1,9 @@
 # OrbitCore Design System, Accessibility & Shortcuts
 
 ## Token Architecture
-- **`src/renderer/styles/tokens.css`**: Base palette, semantic status tokens (`--status-success`, `--status-error`, `--status-warning`, `--status-info`), focus ring tokens (`--focus-ring`, `--focus-ring-width`), and motion tokens (`--motion-fast: 120ms`, `--motion-base: 220ms`, `--motion-toast: 280ms`).
-- **`src/renderer/styles/accessibility.css`**: `overflow-x: clip`, `:focus-visible` outlines, `.btn-focus`, `.reminder-toast`, `.success-checkmark`, and `@media (prefers-reduced-motion: reduce)` fallbacks.
-- **`src/renderer/constants/priority.js`**: Shared Three.js hex colors (`PRIORITY_HEX`) and accessible icon+label badges (`PRIORITY_BADGE`).
+- **`src/styles/tokens.css`**: Base palette, semantic status tokens (`--status-success`, `--status-error`, `--status-warning`, `--status-info`), focus ring tokens (`--focus-ring`, `--focus-ring-width`), and motion tokens (`--motion-fast: 120ms`, `--motion-base: 220ms`, `--motion-toast: 280ms`).
+- **`src/styles/accessibility.css`**: `overflow-x: clip`, `:focus-visible` outlines, `.btn-focus`, `.reminder-toast`, `.success-checkmark`, and `@media (prefers-reduced-motion: reduce)` fallbacks.
+- **`src/data/priority.js`**: Shared Three.js hex colors (`PRIORITY_HEX`) and accessible icon+label badges (`PRIORITY_BADGE`).
 
 ## WCAG 2.2 AA Contrast Compliance
 - **Light Teal**: `--on-surface-variant: #334155` (≥ 4.5:1), `--outline: #64748B` (≥ 3.0:1), `--secondary: #C2410C`, `--tertiary: #15803D`.

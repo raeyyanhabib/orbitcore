@@ -1,7 +1,7 @@
 @echo off
 echo Building Python executable for OrbitCore...
 
-cd src\backend
+cd server
 pip install -r requirements.txt
 pip install pyinstaller
 
@@ -17,8 +17,8 @@ pyinstaller --onefile ^
   --hidden-import=duckduckgo_search ^
   monitor.py
 
-cd ..\..
+cd ..
 
 echo.
-echo Python executable created at: src\backend\dist\orbit_monitor.exe
+echo Python executable created at: server\dist\orbit_monitor.exe
 pause

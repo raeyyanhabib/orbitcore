@@ -44,6 +44,6 @@ flowchart LR
 | `changeMode` / `toggle-orbit-hover` / `set-orbit-opacity` / `set-orbit-display-mode` | `main.js` | `orbit-hover-status` |
 | `getFocusMessages` / `getRunningApps` / `getDataDirectory` | `main.js` | `focus-messages` / `running-apps` / `data-directory` |
 
-## Themes (`src/renderer/themes.js`)
+## Themes (`src/data/themes.js`)
 - Dark: `dark-teal` (Deep Teal), `dark-purple` (Midnight Purple), `dark-orange` (Warm Sunset)
 - Light: `light-teal` (Light Teal), `light-purple` (Light Lavender), `light-orange` (Light Warm)

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <rect width="1200" height="630" fill="#0A0A0A" />
+  <rect x="72" y="160" width="8" height="310" fill="#FF5500" />
+  <text x="112" y="218" fill="#FF5500" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700" letter-spacing="4">LOCAL-FIRST FOCUS ENGINE</text>
+  <text x="112" y="328" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="96" font-weight="700" letter-spacing="-2">OrbitCore</text>
+  <text x="112" y="392" fill="#A3A3A3" font-family="Segoe UI, Arial, sans-serif" font-size="30" font-weight="400">Keyboard-first task tracker, active-window monitor, and 3D solar orbit widget.</text>
+  <text x="112" y="458" fill="#FFFFFF" font-family="Consolas, monospace" font-size="20">Electron 42  /  React 19  /  Three.js  /  Python  /  SQLite WAL</text>
+  <circle cx="1010" cy="315" r="110" fill="none" stroke="#2A2A2A" stroke-width="2" />
+  <ellipse cx="1010" cy="315" rx="145" ry="52" fill="none" stroke="#FFFFFF" stroke-width="3" transform="rotate(-22 1010 315)" />
+  <circle cx="1010" cy="315" r="34" fill="#FF5500" />
+  <circle cx="1136" cy="264" r="14" fill="#FFFFFF" />
+</svg>

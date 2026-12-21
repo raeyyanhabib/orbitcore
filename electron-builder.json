@@ -9,15 +9,14 @@
   },
   "files": [
     "dist/**/*",
-    "src/main/**/*",
-    "src/preload/**/*",
+    "electron/**/*",
     "focusModemsgs.txt",
     "package.json"
   ],
   "extraResources": [
     {
-      "from": "src/backend/dist/orbit_monitor.exe",
-      "to": "src/backend/dist/orbit_monitor/orbit_monitor.exe"
+      "from": "server/dist/orbit_monitor.exe",
+      "to": "server/dist/orbit_monitor/orbit_monitor.exe"
     },
     {
       "from": "focusModemsgs.txt",

@@ -77,14 +77,16 @@ module.exports = {
         "container-margin": "24px"
       },
       fontFamily: {
-        "body-md": ["Inter"],
-        "label-sm": ["Inter"],
-        "headline-lg": ["Plus Jakarta Sans"],
-        "headline-md": ["Plus Jakarta Sans"],
-        "display-lg": ["Plus Jakarta Sans"],
-        "headline-lg-mobile": ["Plus Jakarta Sans"],
-        "body-lg": ["Inter"],
-        "label-md": ["Inter"]
+        "sans": ["var(--font-sans)"],
+        "mono": ["var(--font-mono)"],
+        "body-md": ["var(--font-sans)"],
+        "label-sm": ["var(--font-sans)"],
+        "headline-lg": ["var(--font-display)"],
+        "headline-md": ["var(--font-display)"],
+        "display-lg": ["var(--font-display)"],
+        "headline-lg-mobile": ["var(--font-display)"],
+        "body-lg": ["var(--font-sans)"],
+        "label-md": ["var(--font-sans)"]
       },
       fontSize: {
         "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],

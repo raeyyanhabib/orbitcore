@@ -11,9 +11,9 @@ __pycache__/
 *.pyo
 *.pyd
 .pytest_cache/
-src/backend/build/
-src/backend/dist/
-src/backend/orbit_monitor.spec
+server/build/
+server/dist/
+server/orbit_monitor.spec
 
 # Local SQLite Database & Logs
 orbit_tracker.db

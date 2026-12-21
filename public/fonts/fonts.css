@@ -1,0 +1,34 @@
+/* Self-hosted offline Plus Jakarta Sans (weights 400, 500, 600, 700) */
+/* Loaded from ./fonts/fonts.css in index.html so paths resolve identically in Vite dev and Electron file:// */
+
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./plus-jakarta-sans/PlusJakartaSans-Regular.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('./plus-jakarta-sans/PlusJakartaSans-Medium.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('./plus-jakarta-sans/PlusJakartaSans-SemiBold.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./plus-jakarta-sans/PlusJakartaSans-Bold.ttf') format('truetype');
+}

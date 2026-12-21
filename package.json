@@ -2,7 +2,7 @@
   "name": "orbitcore",
   "version": "1.0.0",
   "description": "Local-first focus engine and task tracker with 3D solar orbit visualization",
-  "main": "src/main/main.js",
+  "main": "electron/main.js",
   "scripts": {
     "dev": "vite",
     "dev:electron": "set ELECTRON_START_URL=http://localhost:5173&& electron .",
@@ -20,6 +20,7 @@
   "license": "MIT",
   "type": "commonjs",
   "dependencies": {
+    "@fontsource/jetbrains-mono": "^5.3.1",
     "chart.js": "^4.5.1",
     "react": "^19.2.6",
     "react-chartjs-2": "^5.3.1",

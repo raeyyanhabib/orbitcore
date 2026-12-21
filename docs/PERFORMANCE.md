@@ -6,7 +6,7 @@
 python scripts/seed_perf_db.py
 
 # 2. Measure Python import times
-python -X importtime src/backend/monitor.py < NUL
+python -X importtime server/monitor.py < NUL
 
 # 3. Run app with startup marks & 30s memory metrics
 $env:ORBIT_PERF="1"; npm run build; npm start
