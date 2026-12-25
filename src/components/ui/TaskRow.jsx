@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { PRIORITY_BADGE } from '../../data/priority';
 
 function renderDeadlineBadge(deadlineStr) {
@@ -47,17 +47,42 @@ const TaskRow = React.memo(function TaskRow({
   onStopFocus,
 }) {
   const badge = PRIORITY_BADGE[task.priority] || PRIORITY_BADGE.Medium;
+  const [completing, setCompleting] = useState(false);
+  const completeTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (completeTimerRef.current) clearTimeout(completeTimerRef.current);
+    };
+  }, []);
+
+  const handleCompleteClick = () => {
+    if (completing) return;
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    if (reduced) {
+      onComplete(task.id);
+      return;
+    }
+    setCompleting(true);
+    completeTimerRef.current = setTimeout(() => {
+      onComplete(task.id);
+    }, 180);
+  };
 
   return (
     <div
       onClick={() => onOpenDetails(task)}
       onContextMenu={(e) => onContextMenu(e, task)}
       className={`group cursor-pointer active:scale-[0.995] transition-colors rounded-xl px-2.5 py-2 flex items-center justify-between border ${
+        completing ? 'task-row-completing' : ''
+      } ${
         isActive
           ? "border-primary ring-1 ring-primary/40"
           : isSelected
           ? "border-primary/50 bg-primary/5"
-          : "border-outline-variant/40 hover:border-outline/50 hover:bg-surface-variant/20"
+          : "border-outline-variant/50 hover:border-outline/60 hover:bg-surface-variant/20"
       }`}
       style={{
         background: isActive || isSelected
@@ -101,7 +126,8 @@ const TaskRow = React.memo(function TaskRow({
       <div className="flex items-center gap-2 shrink-0" onClick={(e) => e.stopPropagation()}>
         <button
           type="button"
-          onClick={() => onComplete(task.id)}
+          onClick={handleCompleteClick}
+          disabled={completing}
           title="Complete Task"
           aria-label={`Complete ${task.title}`}
           className="bg-surface-container-high text-on-surface hover:bg-tertiary-container hover:text-on-tertiary-container border border-outline-variant/60 rounded-lg transition-colors cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center"

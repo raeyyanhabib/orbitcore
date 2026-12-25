@@ -97,7 +97,8 @@
     border-color: var(--primary);
   }
   .btn-secondary:active:not(:disabled) {
-    transform: scale(var(--button-active-scale));
+    transform: scale(0.97) translateY(1px);
+    transition: none;
   }
   .btn-secondary:disabled {
     opacity: 0.5;
@@ -133,12 +134,35 @@
     box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
   }
 
+  /* ── Crystalline Glass Surfaces ───── */
+  .surface-glass {
+    background: var(--glass-bg);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--shadow-card);
+  }
+
+  .surface-glass-interactive {
+    background: var(--glass-bg);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--shadow-card);
+    transition: transform var(--motion-fast) var(--ease-standard), box-shadow var(--motion-base) var(--ease-standard), border-color var(--motion-fast) ease;
+  }
+  .surface-glass-interactive:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-card-hover);
+  }
+
   /* ── Glassmorphic ──────────────────── */
   .glass-panel {
-    background: var(--surface-container);
+    background: var(--glass-bg-elevated);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--shadow-card);
   }
 
   /* ── Input Field ───────────────────── */
@@ -180,7 +204,8 @@
     transform: translateY(-1px);
   }
   .btn-primary:active:not(:disabled) {
-    transform: scale(var(--button-active-scale));
+    transform: scale(0.97) translateY(1px);
+    transition: none;
   }
   .btn-primary:disabled {
     opacity: 0.5;
@@ -207,7 +232,7 @@
     color: var(--on-surface);
   }
 
-  /* ── Animations ────────────────────── */
+  /* ── Animations (compositor-only: transform & opacity) ── */
   @keyframes slideInRight {
     from { transform: translateX(100%); opacity: 0; }
     to   { transform: translateX(0);    opacity: 1; }
@@ -216,23 +241,61 @@
     from { transform: translateX(0);    opacity: 1; }
     to   { transform: translateX(100%); opacity: 0; }
   }
-  @keyframes shrink {
-    0%   { width: 100%; }
-    100% { width: 0%;   }
+  @keyframes shrinkScale {
+    from { transform: scaleX(1); }
+    to   { transform: scaleX(0); }
   }
   @keyframes fadeIn {
     from { opacity: 0; transform: translateY(4px); }
     to   { opacity: 1; transform: translateY(0);   }
   }
+  @keyframes pageEnter {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0);   }
+  }
+  @keyframes taskFadeSlideIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0);   }
+  }
+  @keyframes skeletonPulse {
+    0%, 100% { opacity: 0.45; }
+    50%      { opacity: 0.85; }
+  }
 
-  .animate-slide-in-right {
-    animation: slideInRight 280ms var(--ease-spring);
+  .task-row-completing {
+    opacity: 0 !important;
+    transform: translateX(28px) !important;
+    transition: transform 180ms ease-in, opacity 180ms ease-in !important;
+    pointer-events: none;
   }
-  .animate-slide-out-right {
-    animation: slideOutRight 240ms var(--ease-standard);
-  }
-  .animate-fade-in {
-    animation: fadeIn 200ms ease-out;
+
+  @media (prefers-reduced-motion: no-preference) {
+    .animate-slide-in-right {
+      animation: slideInRight 280ms var(--ease-spring);
+    }
+    .animate-slide-out-right {
+      animation: slideOutRight 240ms var(--ease-standard);
+    }
+    .animate-fade-in {
+      animation: fadeIn 200ms ease-out;
+    }
+    .page-transition {
+      animation: pageEnter 180ms var(--ease-standard) both;
+    }
+    .task-row-enter {
+      animation: taskFadeSlideIn 220ms ease-out both;
+    }
+    .task-row-enter:nth-child(1) { animation-delay: 0ms; }
+    .task-row-enter:nth-child(2) { animation-delay: 35ms; }
+    .task-row-enter:nth-child(3) { animation-delay: 70ms; }
+    .task-row-enter:nth-child(4) { animation-delay: 105ms; }
+    .task-row-enter:nth-child(5) { animation-delay: 140ms; }
+    .task-row-enter:nth-child(6) { animation-delay: 175ms; }
+    .task-row-enter:nth-child(7) { animation-delay: 210ms; }
+    .task-row-enter:nth-child(8) { animation-delay: 245ms; }
+    .skeleton-shimmer {
+      animation: skeletonPulse 1.4s ease-in-out infinite;
+    }
   }
 }
 

@@ -244,6 +244,19 @@ export default function OrbitPage({ taskList, settings = {}, onBackToDashboard }
 
     scene.add(new THREE.AmbientLight(0x1a2a4a, 0.8));
 
+    // Soft directional key light + sun point light for genuine 3D lit-hemisphere shading
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
+    keyLight.position.set(18, 28, 22);
+    scene.add(keyLight);
+
+    const sunLight = new THREE.PointLight(0x38e8d5, 1.1, 45);
+    sunLight.position.set(0, 0, 0);
+    scene.add(sunLight);
+
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+
     const { stars } = buildStarfield();
     stars.forEach(s => scene.add(s));
     starLayersRef.current = stars;
@@ -312,6 +325,15 @@ export default function OrbitPage({ taskList, settings = {}, onBackToDashboard }
         p.mesh.position.z = Math.sin(p.angle) * p.radius;
         p.mesh.rotation.y += 1.0 * dt;
       });
+
+      // Gentle spatial mouse parallax (reuses existing mouse coordinates; disabled under reduced motion)
+      if (!prefersReducedMotion && cameraRef.current) {
+        const targetX = mouse.x * 2.2;
+        const targetY = 20 + mouse.y * 1.4;
+        cameraRef.current.position.x += (targetX - cameraRef.current.position.x) * 0.06;
+        cameraRef.current.position.y += (targetY - cameraRef.current.position.y) * 0.06;
+        cameraRef.current.lookAt(0, 0, 0);
+      }
 
       if (rendererRef.current && sceneRef.current && cameraRef.current) {
         rendererRef.current.render(sceneRef.current, cameraRef.current);
@@ -426,7 +448,7 @@ export default function OrbitPage({ taskList, settings = {}, onBackToDashboard }
       >
         <div className="flex items-center gap-2 opacity-50" style={{ WebkitAppRegion: "no-drag" }}>
           <span className="w-1.5 h-1.5 rounded-full bg-teal-400 animate-pulse" />
-          <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-teal-300 font-semibold">
+          <span className="font-mono-num text-xs text-teal-300 font-semibold">
             Orbit Mode
           </span>
         </div>
@@ -448,7 +470,7 @@ export default function OrbitPage({ taskList, settings = {}, onBackToDashboard }
         <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-40 pointer-events-none animate-fade-in">
           <div className="flex items-center gap-2 px-4 py-2 rounded-xl border border-white/10 backdrop-blur-md"
                style={{ background: "rgba(13,18,32,0.88)" }}>
-            <span className={`text-[10px] font-bold uppercase tracking-widest ${PRIORITY_COLORS[hoveredTask.priority] || "text-teal-400"}`}>
+            <span className={`font-mono-num text-xs font-semibold ${PRIORITY_COLORS[hoveredTask.priority] || "text-teal-400"}`}>
               {hoveredTask.priority}
             </span>
             <span className="w-px h-3 bg-white/20" />
@@ -462,7 +484,7 @@ export default function OrbitPage({ taskList, settings = {}, onBackToDashboard }
       {taskList.filter(t => !t.is_completed).length === 0 && (
         <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none">
           <div className="text-center opacity-40">
-            <p className="text-teal-400 text-sm font-mono tracking-widest uppercase">No active tasks</p>
+            <p className="text-teal-400 text-sm font-mono-num">No active tasks</p>
             <p className="text-white/40 text-xs mt-1">Add tasks in Dashboard Mode</p>
           </div>
         </div>

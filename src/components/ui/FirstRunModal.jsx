@@ -1,4 +1,4 @@
-// src/renderer/components/FirstRunModal.jsx
+// src/components/ui/FirstRunModal.jsx
 // Welcome screen shown only on first app launch.
 // Collects user name, age, and occupation to personalize research queries.
 
@@ -62,7 +62,7 @@ export default function FirstRunModal({ onComplete }) {
 
       <div className="relative z-10 w-full max-w-md mx-4">
         {/* Glass card */}
-        <div className="bg-surface-container border border-white/10 rounded-3xl shadow-2xl overflow-hidden">
+        <div className="surface-glass rounded-3xl overflow-hidden">
           {/* Header gradient bar */}
           <div className="h-1 w-full bg-gradient-to-r from-primary via-primary-fixed to-secondary" />
 
@@ -95,16 +95,17 @@ export default function FirstRunModal({ onComplete }) {
                     { icon: "school", label: "Your Field" },
                     { icon: "auto_awesome", label: "Smart Research" },
                   ].map((item) => (
-                    <div key={item.label} className="bg-surface rounded-xl p-3 border border-white/5">
-                      <span className="material-symbols-outlined text-primary text-xl block mb-1">{item.icon}</span>
-                      <span className="text-[11px] text-on-surface-variant font-semibold uppercase tracking-wider">{item.label}</span>
+                    <div key={item.label} className="bg-surface rounded-xl p-3 border border-outline-variant/40">
+                      <span className="material-symbols-outlined text-primary text-xl block mb-1" aria-hidden="true">{item.icon}</span>
+                      <span className="label-meta">{item.label}</span>
                     </div>
                   ))}
                 </div>
 
                 <button
+                  type="button"
                   onClick={() => setCurrentStep(1)}
-                  className="w-full py-3.5 bg-gradient-to-r from-primary to-primary-fixed text-on-primary font-bold rounded-xl transition-all hover:shadow-[0_0_25px_rgba(107,216,203,0.5)] hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-2"
+                  className="btn-focus w-full py-3.5 font-bold rounded-xl flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <span className="material-symbols-outlined">arrow_forward</span>
                   Get Started
@@ -128,44 +129,47 @@ export default function FirstRunModal({ onComplete }) {
                 <div className="flex flex-col gap-5">
                   {/* Name */}
                   <div>
-                    <label className="text-label-sm text-on-surface-variant font-semibold uppercase tracking-wider block mb-1.5">
+                    <label htmlFor="firstrun-name" className="label-meta block mb-1.5">
                       What's your name?
                     </label>
                     <input
+                      id="firstrun-name"
                       type="text"
                       value={name}
                       onChange={(e) => { setName(e.target.value); setError(""); }}
                       placeholder="e.g., Raeyyan"
-                      className="w-full bg-surface border border-white/10 text-on-surface rounded-xl px-4 py-3 focus:outline-none focus:border-primary transition-colors placeholder:text-on-surface-variant/40 text-body-md"
+                      className="input-premium min-h-[44px] text-base"
                       autoFocus
                     />
                   </div>
 
                   {/* Age */}
                   <div>
-                    <label className="text-label-sm text-on-surface-variant font-semibold uppercase tracking-wider block mb-1.5">
+                    <label htmlFor="firstrun-age" className="label-meta block mb-1.5">
                       How old are you?
                     </label>
                     <input
+                      id="firstrun-age"
                       type="number"
                       value={age}
                       onChange={(e) => { setAge(e.target.value); setError(""); }}
                       placeholder="e.g., 20"
                       min={13}
                       max={120}
-                      className="w-full bg-surface border border-white/10 text-on-surface rounded-xl px-4 py-3 focus:outline-none focus:border-primary transition-colors placeholder:text-on-surface-variant/40 text-body-md"
+                      className="input-premium min-h-[44px] text-base"
                     />
                   </div>
 
                   {/* Occupation */}
                   <div>
-                    <label className="text-label-sm text-on-surface-variant font-semibold uppercase tracking-wider block mb-1.5">
+                    <label htmlFor="firstrun-occupation" className="label-meta block mb-1.5">
                       What do you do?
                     </label>
                     <select
+                      id="firstrun-occupation"
                       value={occupation}
                       onChange={(e) => { setOccupation(e.target.value); setError(""); }}
-                      className="w-full bg-surface border border-white/10 text-on-surface rounded-xl px-4 py-3 focus:outline-none focus:border-primary transition-colors cursor-pointer text-body-md"
+                      className="input-premium min-h-[44px] text-base cursor-pointer"
                     >
                       {STANDARD_OCCUPATIONS.map((opt) => (
                         <option key={opt} value={opt}>{opt}</option>
@@ -175,10 +179,11 @@ export default function FirstRunModal({ onComplete }) {
                     {occupation === "Other" && (
                       <input
                         type="text"
+                        aria-label="Describe your occupation"
                         value={customOccupation}
                         onChange={(e) => { setCustomOccupation(e.target.value); setError(""); }}
                         placeholder="e.g., Content Creator, Researcher..."
-                        className="mt-2 w-full bg-surface border border-white/10 text-on-surface rounded-xl px-4 py-3 focus:outline-none focus:border-primary transition-colors placeholder:text-on-surface-variant/40 text-body-md"
+                        className="mt-2 input-premium min-h-[44px] text-base"
                         autoFocus
                       />
                     )}
@@ -194,9 +199,10 @@ export default function FirstRunModal({ onComplete }) {
 
                   {/* Submit */}
                   <button
+                    type="button"
                     onClick={handleSubmit}
                     disabled={isSubmitting}
-                    className="w-full py-3.5 bg-gradient-to-r from-primary to-primary-fixed text-on-primary font-bold rounded-xl transition-all hover:shadow-[0_0_25px_rgba(107,216,203,0.5)] hover:scale-[1.02] active:scale-[0.98] disabled:opacity-60 disabled:scale-100 disabled:cursor-wait flex items-center justify-center gap-2"
+                    className="btn-focus w-full py-3.5 font-bold rounded-xl flex items-center justify-center gap-2 cursor-pointer"
                   >
                     {isSubmitting ? (
                       <>
@@ -222,10 +228,10 @@ export default function FirstRunModal({ onComplete }) {
           </div>
         </div>
 
-        {/* Progress dots */}
-        <div className="flex justify-center gap-2 mt-4">
-          <div className={`w-2 h-2 rounded-full transition-all duration-300 ${currentStep === 0 ? 'bg-primary w-5' : 'bg-white/20'}`} />
-          <div className={`w-2 h-2 rounded-full transition-all duration-300 ${currentStep === 1 ? 'bg-primary w-5' : 'bg-white/20'}`} />
+        {/* Progress dots (transform scaleX only) */}
+        <div className="flex justify-center gap-3 mt-4" aria-hidden="true">
+          <div className={`w-2.5 h-2 rounded-full transition-transform duration-200 origin-center ${currentStep === 0 ? 'bg-primary scale-x-[2.2]' : 'bg-outline-variant'}`} />
+          <div className={`w-2.5 h-2 rounded-full transition-transform duration-200 origin-center ${currentStep === 1 ? 'bg-primary scale-x-[2.2]' : 'bg-outline-variant'}`} />
         </div>
       </div>
     </div>

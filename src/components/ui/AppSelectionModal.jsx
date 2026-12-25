@@ -35,7 +35,7 @@ export default function AppSelectionModal({ onConfirm, onCancel, taskId }) {
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-background/90 backdrop-blur-xl">
       <div className="relative z-10 w-full max-w-2xl mx-4 max-h-[80vh] overflow-y-auto">
-        <div className="bg-surface-container rounded-3xl border border-white/10 p-8">
+        <div className="surface-glass rounded-3xl p-8">
           
           <h2 className="text-2xl font-bold text-on-surface mb-2 flex items-center gap-2">
             <span className="material-symbols-outlined">security</span>
@@ -47,8 +47,9 @@ export default function AppSelectionModal({ onConfirm, onCancel, taskId }) {
 
           <div className="flex gap-2 mb-6 bg-surface rounded-lg p-1 w-fit">
             <button
+              type="button"
               onClick={() => { setFilterMode("whitelist"); setSelectedApps(new Set()); }}
-              className={`px-4 py-2 rounded-md text-sm font-semibold transition-all ${
+              className={`min-h-[44px] px-4 py-2 rounded-md text-sm font-semibold transition-colors cursor-pointer ${
                 filterMode === "whitelist"
                   ? "bg-primary text-on-primary"
                   : "text-on-surface-variant hover:text-on-surface"
@@ -57,8 +58,9 @@ export default function AppSelectionModal({ onConfirm, onCancel, taskId }) {
               Whitelist (Only these count)
             </button>
             <button
+              type="button"
               onClick={() => { setFilterMode("blacklist"); setSelectedApps(new Set()); }}
-              className={`px-4 py-2 rounded-md text-sm font-semibold transition-all ${
+              className={`min-h-[44px] px-4 py-2 rounded-md text-sm font-semibold transition-colors cursor-pointer ${
                 filterMode === "blacklist"
                   ? "bg-primary text-on-primary"
                   : "text-on-surface-variant hover:text-on-surface"
@@ -101,15 +103,17 @@ export default function AppSelectionModal({ onConfirm, onCancel, taskId }) {
 
           <div className="flex gap-3 justify-end">
             <button
+              type="button"
               onClick={onCancel}
-              className="px-6 py-2.5 bg-surface hover:bg-surface-variant text-on-surface rounded-xl transition-all font-semibold cursor-pointer"
+              className="btn-secondary"
             >
               Cancel
             </button>
             <button
+              type="button"
               onClick={handleConfirm}
               disabled={selectedApps.size === 0}
-              className="px-6 py-2.5 bg-primary hover:bg-primary-fixed text-on-primary rounded-xl transition-all font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              className="btn-focus px-6 py-2.5 rounded-xl font-semibold cursor-pointer flex items-center gap-2"
             >
               <span className="material-symbols-outlined">check</span>
               Confirm & Start Focus

@@ -64,16 +64,16 @@ export default function AnalyticsPage({
         <div className="flex justify-between items-center mb-8 mt-2">
           <div>
             <div className="flex items-center gap-3 mb-1">
-              <div className="w-1 h-6 rounded-full" style={{ background: "var(--primary)" }} />
-              <h1 className="text-2xl font-bold text-on-surface" style={{ letterSpacing: "-0.025em" }}>Analytics</h1>
+              <div className="w-1 h-7 rounded-full" style={{ background: "var(--primary)" }} />
+              <h1 className="text-[1.875rem] leading-tight font-bold text-on-surface" style={{ letterSpacing: "-0.03em" }}>Analytics</h1>
             </div>
             <p className="text-sm pl-4 text-on-surface-variant">Review your focus metrics and activity history.</p>
           </div>
         </div>
         <div className="max-w-7xl">
-          <div className="rounded-2xl bg-surface-container border border-outline-variant/50 overflow-hidden grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-outline-variant/60">
+          <div className="rounded-2xl surface-glass overflow-hidden grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-outline-variant/60">
             {[1, 2, 3].map(i => (
-              <div key={i} className="p-6 h-32 animate-pulse bg-surface-container" />
+              <div key={i} className="p-6 h-32 skeleton-shimmer" />
             ))}
           </div>
         </div>
@@ -96,8 +96,8 @@ export default function AnalyticsPage({
       <div className="flex flex-wrap justify-between items-center gap-4 mb-8 mt-2">
         <div>
           <div className="flex items-center gap-3 mb-1">
-            <div className="w-1 h-6 rounded-full" style={{ background: "var(--primary)" }} />
-            <h1 className="text-2xl font-bold text-on-surface" style={{ letterSpacing: "-0.025em" }}>Analytics</h1>
+            <div className="w-1 h-7 rounded-full" style={{ background: "var(--primary)" }} />
+            <h1 className="text-[1.875rem] leading-tight font-bold text-on-surface" style={{ letterSpacing: "-0.03em" }}>Analytics</h1>
           </div>
           <p className="text-sm pl-4 text-on-surface-variant">Review your focus metrics and activity history.</p>
         </div>
@@ -117,7 +117,7 @@ export default function AnalyticsPage({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-gutter max-w-7xl">
 
         {/* Unified 3-Column Summary Strip */}
-        <div className="lg:col-span-3 rounded-2xl bg-surface-container border border-outline-variant/50 overflow-hidden">
+        <div className="lg:col-span-3 rounded-2xl surface-glass overflow-hidden">
           <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-outline-variant/60">
             <div className="p-6 flex flex-col justify-between gap-3">
               <div className="flex items-center gap-2">
@@ -161,7 +161,7 @@ export default function AnalyticsPage({
         </div>
 
         {/* Heatmap Panel */}
-        <div className="lg:col-span-2 rounded-2xl p-card-padding flex flex-col min-h-[240px] bg-surface-container border border-outline-variant/40 text-on-surface">
+        <div className="lg:col-span-2 rounded-2xl p-card-padding flex flex-col min-h-[240px] surface-glass text-on-surface">
           <div className="flex justify-between items-center gap-3 mb-4">
             <h2 className="text-lg font-semibold text-on-surface flex items-center gap-2" style={{ letterSpacing: "-0.025em" }}>
               <span className="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">calendar_month</span>
@@ -205,7 +205,7 @@ export default function AnalyticsPage({
         </div>
 
         {/* Top Tasks Panel */}
-        <div className="rounded-2xl p-card-padding flex flex-col min-h-[240px] bg-surface-container border border-outline-variant/40 text-on-surface">
+        <div className="rounded-2xl p-card-padding flex flex-col min-h-[240px] surface-glass text-on-surface">
           <h2 className="text-lg font-semibold text-on-surface mb-4 flex items-center gap-2" style={{ letterSpacing: "-0.025em" }}>
             <span className="material-symbols-outlined text-[20px] text-tertiary" aria-hidden="true">list_alt</span>
             Top Tasks
@@ -242,7 +242,7 @@ export default function AnalyticsPage({
         </div>
 
         {/* Focus Efficiency (On-Task vs Off-Task) Panel */}
-        <div className="lg:col-span-3 rounded-2xl p-card-padding flex flex-col bg-surface-container border border-outline-variant/40 text-on-surface">
+        <div className="lg:col-span-3 rounded-2xl p-card-padding flex flex-col surface-glass text-on-surface">
           <h2 className="text-lg font-semibold text-on-surface mb-4 flex items-center gap-2" style={{ letterSpacing: "-0.025em" }}>
             <span className="material-symbols-outlined text-[20px] text-secondary" aria-hidden="true">pie_chart</span>
             Focus Time Distribution (On-Task vs Off-Task)

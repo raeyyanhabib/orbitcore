@@ -123,8 +123,8 @@ export default function SettingsPage({ settings, theme, themeName, onThemeChange
       {/* Header */}
       <div className="mb-8 mt-2">
         <div className="flex items-center gap-3 mb-1">
-          <div className="w-1 h-6 rounded-full" style={{ background: "var(--primary)" }} />
-          <h1 className="text-2xl font-bold text-on-surface" style={{ letterSpacing: "-0.025em" }}>Settings</h1>
+          <div className="w-1 h-7 rounded-full" style={{ background: "var(--primary)" }} />
+          <h1 className="text-[1.875rem] leading-tight font-bold text-on-surface" style={{ letterSpacing: "-0.03em" }}>Settings</h1>
         </div>
         <p className="text-sm pl-4 text-on-surface-variant">Customize your tracking and app preferences.</p>
       </div>
@@ -132,7 +132,7 @@ export default function SettingsPage({ settings, theme, themeName, onThemeChange
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 max-w-7xl">
 
         {/* THEMES SELECTOR */}
-        <div className="lg:col-span-2 bg-surface-container border border-outline-variant/40 rounded-2xl p-6 space-y-6">
+        <div className="lg:col-span-2 surface-glass rounded-2xl p-6 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <span className="material-symbols-outlined text-primary text-2xl" aria-hidden="true">palette</span>
@@ -200,7 +200,7 @@ export default function SettingsPage({ settings, theme, themeName, onThemeChange
         </div>
 
         {/* Orbit Mode Preferences */}
-        <div className="lg:col-span-2 bg-surface-container border border-outline-variant/40 rounded-2xl p-6 flex flex-col gap-6">
+        <div className="lg:col-span-2 surface-glass rounded-2xl p-6 flex flex-col gap-6">
           <div className="flex items-center gap-3">
             <span className="material-symbols-outlined text-primary" aria-hidden="true">public</span>
             <h2 className="text-lg font-bold text-on-surface" style={{ letterSpacing: "-0.025em" }}>Orbit Mode Preferences</h2>
@@ -319,7 +319,7 @@ export default function SettingsPage({ settings, theme, themeName, onThemeChange
         </div>
 
         {/* User Profile panel */}
-        <div className="bg-surface-container border border-outline-variant/40 rounded-2xl p-6 flex flex-col gap-4">
+        <div className="surface-glass rounded-2xl p-6 flex flex-col gap-4">
           <div className="flex items-center gap-3">
             <span className="material-symbols-outlined text-primary" aria-hidden="true">person</span>
             <h2 className="text-lg font-bold text-on-surface" style={{ letterSpacing: "-0.025em" }}>User Profile</h2>
@@ -368,7 +368,7 @@ export default function SettingsPage({ settings, theme, themeName, onThemeChange
         </div>
 
         {/* Display panel */}
-        <div className="bg-surface-container border border-outline-variant/40 rounded-2xl p-6 flex flex-col gap-4">
+        <div className="surface-glass rounded-2xl p-6 flex flex-col gap-4">
           <div className="flex items-center gap-3">
             <span className="material-symbols-outlined text-primary" aria-hidden="true">desktop_windows</span>
             <h2 className="text-lg font-bold text-on-surface" style={{ letterSpacing: "-0.025em" }}>Display &amp; Focus</h2>
@@ -440,7 +440,7 @@ export default function SettingsPage({ settings, theme, themeName, onThemeChange
         </div>
 
         {/* Monitoring panel */}
-        <div className="bg-surface-container border border-outline-variant/40 rounded-2xl p-6 flex flex-col gap-4">
+        <div className="surface-glass rounded-2xl p-6 flex flex-col gap-4">
           <div className="flex items-center gap-3">
             <span className="material-symbols-outlined text-secondary" aria-hidden="true">track_changes</span>
             <h2 className="text-lg font-bold text-on-surface" style={{ letterSpacing: "-0.025em" }}>Monitoring</h2>
@@ -489,7 +489,7 @@ export default function SettingsPage({ settings, theme, themeName, onThemeChange
         </div>
 
         {/* Data panel */}
-        <div className="bg-surface-container border border-outline-variant/40 rounded-2xl p-6 flex flex-col gap-4">
+        <div className="surface-glass rounded-2xl p-6 flex flex-col gap-4">
           <div className="flex items-center gap-3">
             <span className="material-symbols-outlined text-error" aria-hidden="true">database</span>
             <h2 className="text-lg font-bold text-on-surface" style={{ letterSpacing: "-0.025em" }}>Data Management</h2>

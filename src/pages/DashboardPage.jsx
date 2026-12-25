@@ -1,7 +1,8 @@
 import React, { useState, useMemo, useCallback, useEffect, lazy, Suspense } from 'react';
 import CollapsiblePanel from '../components/ui/CollapsiblePanel.jsx';
 import DailyReviewSection from '../components/ui/DailyReviewSection.jsx';
-import TaskRow from '../components/ui/TaskRow.jsx';
+import DashboardSkeleton from '../components/ui/DashboardSkeleton.jsx';
+import VirtualTaskList from '../components/ui/VirtualTaskList.jsx';
 import { PRIORITY_HEX } from '../data/priority';
 
 const AppSelectionModal = lazy(() => import('../components/ui/AppSelectionModal.jsx'));
@@ -547,6 +548,11 @@ export default function DashboardPage({
       });
   }, [taskList, debouncedSearch, filterPriority, sortBy]);
 
+  // Show perceived-speed skeleton immediately until bootstrap IPC arrives
+  if (tasksLoading && taskList.length === 0) {
+    return <DashboardSkeleton />;
+  }
+
   // Dashboard View Main
   return (
     <div className="w-full h-full pb-8">
@@ -554,13 +560,13 @@ export default function DashboardPage({
       <div className="mb-6 mt-2 flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="flex items-center gap-3 mb-1">
-            <div className="w-1 h-6 rounded-full" style={{ background: "var(--primary)" }} />
-            <h1 className="text-2xl font-bold text-on-surface" style={{ letterSpacing: "-0.025em" }}>Today</h1>
+            <div className="w-1 h-7 rounded-full" style={{ background: "var(--primary)" }} />
+            <h1 className="text-[1.875rem] leading-tight font-bold text-on-surface" style={{ letterSpacing: "-0.03em" }}>Today</h1>
           </div>
           <p className="text-sm pl-4 text-on-surface-variant">Manage and track your active tasks.</p>
         </div>
         {quickWinsCount > 0 && (
-          <div className="text-xs font-semibold text-on-surface-variant bg-surface-container px-3 py-1.5 rounded-xl border border-outline-variant/50 flex items-center gap-1.5">
+          <div className="text-xs font-semibold text-on-surface-variant surface-glass px-3 py-1.5 rounded-xl flex items-center gap-1.5">
             <span className="material-symbols-outlined text-[16px] text-secondary" aria-hidden="true">bolt</span>
             <span className="font-mono-num">{quickWinsCount}</span>
             <span>quick wins</span>
@@ -574,7 +580,7 @@ export default function DashboardPage({
           {/* Progressive Disclosure Quick-Capture Bar */}
           <form
             onSubmit={handleCreateTask}
-            className="rounded-2xl bg-surface-container border border-outline-variant/50 p-3 sm:p-4 space-y-3"
+            className="rounded-2xl surface-glass p-3 sm:p-4 space-y-3"
             noValidate
           >
             <div className="flex items-center gap-2.5">
@@ -756,35 +762,32 @@ export default function DashboardPage({
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto custom-scrollbar max-h-[450px]">
-              {tasksLoading ? (
-                <div className="space-y-3 flex-1">
-                  {[1, 2, 3].map(i => (
-                    <div key={i} className="h-12 bg-surface rounded-xl animate-pulse" />
-                  ))}
-                </div>
-              ) : filteredTasks.length === 0 ? (
-                <div className="w-full h-full flex flex-col items-center justify-center text-on-surface-variant p-8">
-                  <span className="material-symbols-outlined text-4xl mb-3 opacity-50" aria-hidden="true">done_all</span>
-                  <p className="text-body-md text-center">No matching tasks found.</p>
-                </div>
-              ) : (
-                <div className="flex flex-col gap-2">
-                  {filteredTasks.map((task) => (
-                    <TaskRow
-                      key={task.id}
-                      task={task}
-                      isActive={Boolean(activeTask && activeTask.id === task.id)}
-                      isSelected={selectedTaskIds.has(task.id)}
-                      onOpenDetails={openTaskDetails}
-                      onContextMenu={handleTaskContextMenu}
-                      onToggleSelect={toggleSelectTask}
-                      onComplete={handleCompleteTask}
-                      onStartFocus={handleStartFocusWithApps}
-                      onStopFocus={stopFocus}
-                    />
-                  ))}
-                  {tasksTotal > taskList.length && onLoadMoreTasks && (
+            {tasksLoading ? (
+              <div className="space-y-2.5 flex-1">
+                {[1, 2, 3].map(i => (
+                  <div key={i} className="h-[68px] bg-surface rounded-xl skeleton-shimmer" />
+                ))}
+              </div>
+            ) : filteredTasks.length === 0 ? (
+              <div className="w-full h-full flex flex-col items-center justify-center text-on-surface-variant p-8">
+                <span className="material-symbols-outlined text-4xl mb-3 opacity-50" aria-hidden="true">done_all</span>
+                <p className="text-body-md text-center">No matching tasks found.</p>
+              </div>
+            ) : (
+              <VirtualTaskList
+                tasks={filteredTasks}
+                activeTaskId={activeTask?.id ?? null}
+                selectedTaskIds={selectedTaskIds}
+                rowHeight={82}
+                maxHeight={460}
+                onOpenDetails={openTaskDetails}
+                onContextMenu={handleTaskContextMenu}
+                onToggleSelect={toggleSelectTask}
+                onComplete={handleCompleteTask}
+                onStartFocus={handleStartFocusWithApps}
+                onStopFocus={stopFocus}
+                footer={
+                  tasksTotal > taskList.length && onLoadMoreTasks ? (
                     <button
                       type="button"
                       onClick={onLoadMoreTasks}
@@ -792,10 +795,10 @@ export default function DashboardPage({
                     >
                       Show more (<span className="font-mono-num">{taskList.length}</span> of <span className="font-mono-num">{tasksTotal}</span>)
                     </button>
-                  )}
-                </div>
-              )}
-            </div>
+                  ) : null
+                }
+              />
+            )}
           </CollapsiblePanel>
         </div>
 

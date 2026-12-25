@@ -93,53 +93,41 @@ export default function RemindersOverlay() {
       className="fixed bottom-6 right-6 z-50 reminder-toast"
     >
       {/* Reminder Notification */}
-      <div className="w-80 bg-surface-container border border-outline-variant rounded-2xl shadow-2xl overflow-hidden backdrop-blur-md">
-        
+      <div className="w-80 surface-glass rounded-2xl overflow-hidden">
+
         {/* Header bar */}
-        <div className="flex items-center justify-between h-12 bg-primary/15 px-4 border-b border-outline-variant/40">
+        <div className="flex items-center justify-between min-h-[44px] bg-primary/15 px-4 border-b border-outline-variant/40">
           <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-primary text-lg">lightbulb</span>
-            <span className="text-label-sm font-bold text-primary">Reminder</span>
+            <span className="material-symbols-outlined text-primary text-lg" aria-hidden="true">lightbulb</span>
+            <span className="text-sm font-semibold text-primary">Reminder</span>
           </div>
-          <button 
+          <button
             type="button"
             onClick={handleDismiss}
             aria-label="Dismiss reminder"
-            className="text-on-surface-variant hover:text-on-surface p-1.5 rounded-lg hover:bg-surface-variant/40 transition-colors cursor-pointer"
+            className="min-h-[44px] min-w-[44px] -mr-2 text-on-surface-variant hover:text-on-surface rounded-lg hover:bg-surface-variant/40 transition-colors cursor-pointer flex items-center justify-center"
           >
-            <span className="material-symbols-outlined text-sm">close</span>
+            <span className="material-symbols-outlined text-sm" aria-hidden="true">close</span>
           </button>
         </div>
 
         {/* Content */}
         <div className="p-4">
-          <p className="text-body-md font-semibold text-on-surface leading-relaxed">
+          <p className="text-sm font-semibold text-on-surface leading-relaxed">
             {currentReminder}
           </p>
         </div>
 
-        {/* Progress bar (shows auto-dismiss timing) */}
-        <div className="h-1 bg-primary/20">
-          <div 
-            className="h-full bg-primary"
+        {/* Progress bar (GPU scaleX only — zero layout reflow) */}
+        <div className="h-1 bg-primary/20 overflow-hidden">
+          <div
+            className="h-full w-full bg-primary origin-left"
             style={{
-              animation: 'shrink 4s linear forwards'
+              animation: 'shrinkScale 4s linear forwards',
             }}
           />
         </div>
       </div>
-
-      <style>{`
-        @keyframes shrink {
-          0% { width: 100%; }
-          100% { width: 0%; }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .reminder-toast * {
-            animation: none !important;
-          }
-        }
-      `}</style>
     </div>
   );
 }

@@ -11,11 +11,16 @@ import FocusStatusBar from "./components/layout/FocusStatusBar.jsx";
 import { useTheme } from "./hooks/useTheme";
 import THEMES from "./data/themes";
 
-// Code-split heavy views and non-critical modals (Three.js, Chart.js)
-const OrbitPage = lazy(() => import("./pages/OrbitPage.jsx"));
-const AnalyticsPage = lazy(() => import("./pages/AnalyticsPage.jsx"));
-const FirstRunModal = lazy(() => import("./components/ui/FirstRunModal.jsx"));
-const KeyboardHelpModal = lazy(() => import("./components/ui/KeyboardHelpModal.jsx"));
+// Code-split heavy views and non-critical modals (Three.js) with hover prefetchers
+const loadOrbitPage = () => import("./pages/OrbitPage.jsx");
+const loadAnalyticsPage = () => import("./pages/AnalyticsPage.jsx");
+const loadFirstRunModal = () => import("./components/ui/FirstRunModal.jsx");
+const loadKeyboardHelpModal = () => import("./components/ui/KeyboardHelpModal.jsx");
+
+const OrbitPage = lazy(loadOrbitPage);
+const AnalyticsPage = lazy(loadAnalyticsPage);
+const FirstRunModal = lazy(loadFirstRunModal);
+const KeyboardHelpModal = lazy(loadKeyboardHelpModal);
 
 function tasksReducer(state, action) {
   switch (action.type) {
@@ -149,6 +154,18 @@ export default function App() {
     setAnalyticsLoading(true);
     window.electronAPI.sendTaskAction("getAnalytics", { dayRange: 7 });
   }, []);
+
+  // Predictive prefetch on sidebar hover / keyboard focus
+  const prefetchTab = useCallback((tab) => {
+    if (tab === "analytics" && !isBeginnerMode) {
+      loadAnalyticsPage();
+      requestAnalytics(false);
+    } else if (tab === "orbit") {
+      loadOrbitPage();
+    } else if (tab === "help") {
+      loadKeyboardHelpModal();
+    }
+  }, [isBeginnerMode, requestAnalytics]);
 
   const loadMoreTasks = useCallback(() => {
     window.electronAPI.sendTaskAction("getTaskList", { limit: 100, offset: tasksState.byId.size });
@@ -379,8 +396,10 @@ export default function App() {
           isMobileMenuOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
         }`}
         style={{
-          background: currentTheme.mode === "light" ? "var(--surface-container-low)" : "var(--surface-container)",
-          borderRight: "1px solid var(--outline-variant)",
+          background: "var(--glass-bg-elevated)",
+          backdropFilter: "blur(18px)",
+          WebkitBackdropFilter: "blur(18px)",
+          borderRight: "1px solid var(--glass-border)",
         }}
       >
         <div className="flex items-center gap-3 px-5 pt-6 pb-5">
@@ -409,6 +428,8 @@ export default function App() {
               <li key={tab}>
                 <button
                   type="button"
+                  onMouseEnter={() => prefetchTab(tab)}
+                  onFocus={() => prefetchTab(tab)}
                   onClick={() => {
                     setActiveTab(tab);
                     setIsMobileMenuOpen(false);
@@ -440,6 +461,8 @@ export default function App() {
           <li>
             <button
               type="button"
+              onMouseEnter={() => prefetchTab("help")}
+              onFocus={() => prefetchTab("help")}
               onClick={() => {
                 setShowHelpModal(true);
                 setIsMobileMenuOpen(false);
@@ -455,6 +478,8 @@ export default function App() {
           <li className="mt-3 pt-3 border-t border-outline-variant/40">
             <button
               type="button"
+              onMouseEnter={() => prefetchTab("orbit")}
+              onFocus={() => prefetchTab("orbit")}
               onClick={() => handleModeTransition("orbit")}
               className="w-full min-h-[44px] flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold transition-colors cursor-pointer"
               style={{
@@ -510,6 +535,7 @@ export default function App() {
         />
 
         <div className="pt-6 px-5 sm:px-8 pb-24 max-w-[1500px] w-full mx-auto flex-1 flex flex-col">
+          <div key={activeTab} className="page-transition flex-1 flex flex-col">
           {activeTab === "tasks" && (
             <DashboardPage
               taskList={taskList}
@@ -552,6 +578,7 @@ export default function App() {
               toggleTheme={toggleThemeMode}
             />
           )}
+          </div>
         </div>
 
         {toast.show && (

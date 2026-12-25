@@ -30,7 +30,7 @@ export default function CollapsiblePanel({ title, icon, children, defaultOpen = 
   };
 
   return (
-    <div className="overflow-hidden mb-5 rounded-2xl bg-surface-container text-on-surface border border-outline-variant/40">
+    <div className="overflow-hidden mb-5 rounded-2xl surface-glass text-on-surface">
       {/* Panel Header */}
       <button
         onClick={toggleOpen}
