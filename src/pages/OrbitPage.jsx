@@ -1,5 +1,6 @@
 import React, { useRef, useEffect, useState, useMemo } from "react";
 import * as THREE from "three";
+import Icon from "../components/ui/Icon.jsx";
 
 const PRIORITY_CONFIG = {
   High: {
@@ -460,7 +461,7 @@ export default function OrbitPage({ taskList, settings = {}, onBackToDashboard }
             className="flex items-center gap-1.5 text-[11px] font-bold text-teal-200 bg-teal-900/60 hover:bg-teal-600/60 border border-teal-500/40 hover:border-teal-400/70 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
             title="Back to Tasks"
           >
-            <span className="material-symbols-outlined text-[14px]">arrow_back</span>
+            <Icon name="arrow_back" size={14} />
             Back to Tasks
           </button>
         </div>

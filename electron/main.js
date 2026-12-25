@@ -5,7 +5,7 @@
 
 const T0 = Date.now();
 
-const { app, BrowserWindow, ipcMain, shell, dialog, Menu, screen } = require("electron");
+const { app, BrowserWindow, ipcMain, shell, dialog, Menu, screen, Tray, nativeImage } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const { spawn, exec, execFile } = require("child_process");
@@ -24,10 +24,13 @@ function mark(name) {
   }
 }
 
-// Global window and process references
+// Global window, tray, and process references
 let dashboardWindow = null;
 let orbitWindow = null;
 let pyProcess = null;
+let tray = null;
+let cachedTrayIcon = null; // Single cached nativeImage prevents tray icon handle leaks
+let minimizeToTray = false;
 
 // Startup & IPC state
 let backendReady = false;
@@ -207,6 +210,73 @@ function pinOrbitToDesktop() {
   }
 }
 
+function showDashboardWindow() {
+  if (!dashboardWindow || dashboardWindow.isDestroyed()) {
+    createDashboardWindow();
+  } else {
+    if (dashboardWindow.isMinimized()) dashboardWindow.restore();
+    dashboardWindow.show();
+    dashboardWindow.focus();
+  }
+}
+
+// Rebuild only the lean tray context menu & tooltip whenever focus state changes.
+// Never recreate new Tray() instances or reload icons from disk here (prevents OS handle leaks).
+function updateTrayMenu() {
+  if (!tray) return;
+  const focusLabel = cachedFocusState.active
+    ? `OrbitCore — Focus: ${cachedFocusState.task?.title || "Active Session"}`
+    : "OrbitCore — Ready to focus";
+  tray.setToolTip(focusLabel.slice(0, 120));
+
+  const template = [
+    { label: "Show Dashboard", click: () => showDashboardWindow() },
+    {
+      label: "Toggle Orbit Mode",
+      click: () => {
+        const orbitVisible = orbitWindow && !orbitWindow.isDestroyed() && orbitWindow.isVisible();
+        if (orbitVisible) {
+          orbitWindow.hide();
+          showDashboardWindow();
+        } else {
+          if (dashboardWindow && !dashboardWindow.isDestroyed()) dashboardWindow.hide();
+          if (!orbitWindow || orbitWindow.isDestroyed()) createOrbitWindow();
+          else orbitWindow.show();
+        }
+      },
+    },
+    ...(cachedFocusState.active
+      ? [{ label: "Stop Focus", click: () => sendActionToPython("stopFocus") }]
+      : []),
+    { type: "separator" },
+    {
+      label: "Quit OrbitCore",
+      click: () => {
+        app.isQuitting = true;
+        app.quit();
+      },
+    },
+  ];
+  tray.setContextMenu(Menu.buildFromTemplate(template));
+}
+
+function createTray() {
+  if (tray) return;
+  const iconPath = path.join(__dirname, "../assets/icon.ico");
+  if (!fs.existsSync(iconPath)) {
+    writeLog("WARNING", `Tray icon missing at ${iconPath}`);
+    return;
+  }
+  try {
+    cachedTrayIcon = nativeImage.createFromPath(iconPath);
+    tray = new Tray(cachedTrayIcon);
+    tray.on("double-click", () => showDashboardWindow());
+    updateTrayMenu();
+  } catch (err) {
+    writeLog("WARNING", `Failed to create system tray: ${err.message}`);
+  }
+}
+
 function spawnPythonSubprocess() {
   const now = Date.now();
   spawnAttempts = spawnAttempts.filter((t) => now - t < 60000);
@@ -252,10 +322,19 @@ function spawnPythonSubprocess() {
         flushPendingActions();
       } else if (channel === "bootstrap") {
         cachedLastBootstrap = data;
+        if (data?.settings) {
+          minimizeToTray = data.settings.minimizeToTray === "true";
+        }
+      } else if (channel === "settings-map") {
+        if (data) {
+          minimizeToTray = data.minimizeToTray === "true";
+        }
       } else if (channel === "focus-started") {
         cachedFocusState = { active: true, task: data?.task || null };
+        updateTrayMenu();
       } else if (channel === "focus-stopped") {
         cachedFocusState = { active: false, task: null };
+        updateTrayMenu();
       } else if (channel === "focus-intervention" && data?.mode === "hard_block") {
         const activeWin = (orbitWindow && !orbitWindow.isDestroyed() && orbitWindow.isVisible())
           ? orbitWindow
@@ -361,7 +440,7 @@ function loadRenderer(win, hash) {
   return win.loadFile(path.join(__dirname, "../dist/index.html"), hash ? { hash } : undefined);
 }
 
-function createDashboardWindow() {
+function createDashboardWindow({ startHidden = false } = {}) {
   const { width: workWidth, height: workHeight, x: workX, y: workY } = screen.getPrimaryDisplay().workArea;
   const windowWidth = 1280;
   const windowHeight = 800;
@@ -389,7 +468,8 @@ function createDashboardWindow() {
 
   dashboardWindow.once("ready-to-show", () => {
     mark("dashboard-ready-to-show");
-    if (dashboardWindow && !dashboardWindow.isDestroyed()) {
+    // Windows lacks macOS openAsHidden; suppress initial show when launched at login
+    if (!startHidden && dashboardWindow && !dashboardWindow.isDestroyed()) {
       dashboardWindow.show();
     }
   });
@@ -398,7 +478,8 @@ function createDashboardWindow() {
 
   dashboardWindow.on("close", (event) => {
     if (!app.isQuitting) {
-      if (orbitWindow && !orbitWindow.isDestroyed() && orbitWindow.isVisible()) {
+      const orbitVisible = orbitWindow && !orbitWindow.isDestroyed() && orbitWindow.isVisible();
+      if (minimizeToTray || orbitVisible) {
         event.preventDefault();
         dashboardWindow.hide();
       } else {
@@ -461,7 +542,11 @@ app.whenReady().then(() => {
   mark("app-ready");
   Menu.setApplicationMenu(null);
   getStoragePaths();
-  createDashboardWindow();
+  const launchedHidden =
+    process.argv.includes("--hidden") ||
+    Boolean(app.getLoginItemSettings && app.getLoginItemSettings().wasOpenedAtLogin);
+  createDashboardWindow({ startHidden: launchedHidden });
+  createTray();
   spawnPythonSubprocess();
 
   app.on("activate", () => {
@@ -504,6 +589,33 @@ ipcMain.on("task-action", async (event, { action, payload }) => {
     }
   } else if (action === "getFocusMessages") {
     event.sender.send("focus-messages", loadFocusMessages());
+  } else if (action === "backupDatabase") {
+    const parentWin = dashboardWindow || orbitWindow;
+    const dateStamp = new Date().toISOString().slice(0, 10);
+    const { canceled, filePath } = await dialog.showSaveDialog(parentWin, {
+      title: "Backup OrbitCore Database",
+      defaultPath: path.join(app.getPath("documents"), `orbitcore_backup_${dateStamp}.db`),
+      filters: [{ name: "SQLite Database", extensions: ["db"] }],
+    });
+    if (!canceled && filePath) {
+      sendActionToPython("backupDatabaseFile", { filePath });
+    }
+  } else if (action === "set-minimize-to-tray") {
+    minimizeToTray = Boolean(payload?.enabled);
+  } else if (action === "set-login-item") {
+    const enabled = Boolean(payload?.enabled);
+    try {
+      // Explicit path + --hidden arg prevents flashing the dashboard window on Windows sign-in
+      app.setLoginItemSettings({
+        openAtLogin: enabled,
+        path: process.execPath,
+        args: ["--hidden"],
+      });
+      event.sender.send("login-item-status", { enabled });
+    } catch (e) {
+      writeLog("ERROR", `Failed to update login item settings: ${e.message}`);
+      event.sender.send("login-item-status", { enabled: false, error: e.message });
+    }
   } else if (action === "exportSettings") {
     const parentWin = dashboardWindow || orbitWindow;
     const { canceled, filePath } = await dialog.showSaveDialog(parentWin, {
@@ -609,6 +721,12 @@ ipcMain.handle("get-data-directory", () => path.dirname(dbFilePath));
 
 app.on("before-quit", () => {
   app.isQuitting = true;
+  if (tray) {
+    // Explicitly release the native Windows tray handle on shutdown
+    tray.destroy();
+    tray = null;
+    cachedTrayIcon = null;
+  }
   if (pyProcess) {
     try {
       pyProcess.stdin.end();

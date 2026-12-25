@@ -475,7 +475,7 @@ ALLOWED_ACTIONS = {
     "createTask", "editTask", "completeTask", "deleteTask",
     "batchCompleteTasks", "batchDeleteTasks", "startFocus", "stopFocus",
     "saveSetting", "getSettings", "getAnalytics", "getResearch",
-    "getTaskTimeBreakdown", "exportLogs", "exportSettingsFile", "logEntry",
+    "getTaskTimeBreakdown", "exportLogs", "exportSettingsFile", "backupDatabaseFile", "logEntry",
 }
 
 
@@ -577,11 +577,19 @@ def handleIncomingActions():
                 if updates:
                     dbWorker.submit(db.updateTask, taskId, **updates)
                     invalidateAnalyticsCache()
-                updatedTask = dbWorker.submit(db.getTaskById, taskId, False)
-                if activeTask and activeTask["id"] == taskId and updatedTask:
-                    activeTask = updatedTask
-                if updatedTask:
-                    sendToElectron("task-upserted", {"task": updatedTask})
+                # Fetch full details so an open Task Details view preserves edited notes/description
+                fullTask = dbWorker.submit(db.getTaskById, taskId, True)
+                slimTask = (
+                    {k: v for k, v in fullTask.items() if k not in ("description", "notes")}
+                    if fullTask
+                    else None
+                )
+                if activeTask and activeTask["id"] == taskId and slimTask:
+                    activeTask = slimTask
+                if slimTask:
+                    sendToElectron("task-upserted", {"task": slimTask})
+                if fullTask:
+                    sendToElectron("task-detail", {"task": fullTask})
 
             elif action == "completeTask":
                 taskId = int(payload.get("taskId"))
@@ -699,6 +707,15 @@ def handleIncomingActions():
                     dbWorker.submit(db.exportLogsToCSV, csvFilePath)
                 except Exception as error:
                     writeToLog("ERROR", f"Failed to export focus logs: {error}")
+
+            elif action == "backupDatabaseFile":
+                filePath = payload.get("filePath")
+                try:
+                    result = dbWorker.submit(db.backupDatabase, filePath)
+                    sendToElectron("database-backed-up", result)
+                except Exception as error:
+                    writeToLog("ERROR", f"Failed to back up database: {error}")
+                    sendToElectron("database-backed-up", {"success": False, "error": str(error)})
 
             elif action == "exportSettingsFile":
                 filePath = payload.get("filePath")

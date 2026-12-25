@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import CollapsiblePanel from './CollapsiblePanel.jsx';
+import Icon from './Icon.jsx';
 
 function getTodayKey() {
   const now = new Date();
@@ -111,9 +112,7 @@ export default function DailyReviewSection({ triggerToast }) {
           disabled={review.completed}
           className="btn-secondary w-full justify-center"
         >
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-            {review.completed ? 'verified' : 'check_circle'}
-          </span>
+          <Icon name={review.completed ? 'verified' : 'check_circle'} size={18} />
           {review.completed ? 'Daily Review Completed' : 'Complete Daily Review'}
         </button>
       </div>

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import Icon from '../components/ui/Icon.jsx';
 
 export default function AnalyticsPage({
   taskList,
@@ -107,9 +108,7 @@ export default function AnalyticsPage({
           disabled={exporting}
           className="btn-secondary"
         >
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-            {exporting ? 'hourglass_empty' : 'download'}
-          </span>
+          <Icon name={exporting ? 'hourglass_empty' : 'download'} size={18} />
           <span>{exporting ? 'Exporting...' : 'Export CSV'}</span>
         </button>
       </div>
@@ -121,7 +120,7 @@ export default function AnalyticsPage({
           <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-outline-variant/60">
             <div className="p-6 flex flex-col justify-between gap-3">
               <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">schedule</span>
+                <Icon name="schedule" size={16} className="text-primary" />
                 <span className="label-meta">Focus Time Today</span>
               </div>
               <div className="flex items-baseline gap-2">
@@ -134,7 +133,7 @@ export default function AnalyticsPage({
 
             <div className="p-6 flex flex-col justify-between gap-3">
               <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-[16px] text-tertiary" aria-hidden="true">check_circle</span>
+                <Icon name="check_circle" size={16} className="text-tertiary" />
                 <span className="label-meta">Task Completion</span>
               </div>
               <div className="flex items-baseline gap-2">
@@ -147,7 +146,7 @@ export default function AnalyticsPage({
 
             <div className="p-6 flex flex-col justify-between gap-3">
               <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-[16px] text-secondary" aria-hidden="true">local_fire_department</span>
+                <Icon name="local_fire_department" size={16} className="text-secondary" />
                 <span className="label-meta">Current Streak</span>
               </div>
               <div className="flex items-baseline gap-2">
@@ -164,7 +163,7 @@ export default function AnalyticsPage({
         <div className="lg:col-span-2 rounded-2xl p-card-padding flex flex-col min-h-[240px] surface-glass text-on-surface">
           <div className="flex justify-between items-center gap-3 mb-4">
             <h2 className="text-lg font-semibold text-on-surface flex items-center gap-2" style={{ letterSpacing: "-0.025em" }}>
-              <span className="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">calendar_month</span>
+              <Icon name="calendar_month" size={20} className="text-primary" />
               Productivity Heatmap
             </h2>
             <span className="label-meta bg-surface-container-high px-3 py-1 rounded-full">Last 30 Days</span>
@@ -172,7 +171,7 @@ export default function AnalyticsPage({
 
           {!hasHeatMapData ? (
             <div className="flex-1 flex flex-col items-center justify-center py-8 text-on-surface-variant">
-              <span className="material-symbols-outlined text-3xl mb-2 opacity-40" aria-hidden="true">date_range</span>
+              <Icon name="date_range" size={30} className="mb-2 opacity-40" />
               <p className="text-sm text-center text-on-surface">No focus activity recorded in the past 30 days.</p>
               <p className="text-xs text-on-surface-variant text-center mt-1">
                 Start a focus session to build your activity heatmap.
@@ -182,7 +181,7 @@ export default function AnalyticsPage({
                 onClick={handleStartFirstSession}
                 className="btn-focus mt-4 px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">rocket_launch</span>
+                <Icon name="rocket_launch" size={18} />
                 Start your first focus session
               </button>
             </div>
@@ -207,14 +206,14 @@ export default function AnalyticsPage({
         {/* Top Tasks Panel */}
         <div className="rounded-2xl p-card-padding flex flex-col min-h-[240px] surface-glass text-on-surface">
           <h2 className="text-lg font-semibold text-on-surface mb-4 flex items-center gap-2" style={{ letterSpacing: "-0.025em" }}>
-            <span className="material-symbols-outlined text-[20px] text-tertiary" aria-hidden="true">list_alt</span>
+            <Icon name="list_alt" size={20} className="text-tertiary" />
             Top Tasks
           </h2>
 
           <div className="flex flex-col gap-4 flex-1 justify-center">
             {topTasks.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-6 text-on-surface-variant">
-                <span className="material-symbols-outlined text-3xl mb-2 opacity-40" aria-hidden="true">assignment_turned_in</span>
+                <Icon name="assignment_turned_in" size={30} className="mb-2 opacity-40" />
                 <p className="text-sm text-center">No task time recorded yet.</p>
               </div>
             ) : (
@@ -244,7 +243,7 @@ export default function AnalyticsPage({
         {/* Focus Efficiency (On-Task vs Off-Task) Panel */}
         <div className="lg:col-span-3 rounded-2xl p-card-padding flex flex-col surface-glass text-on-surface">
           <h2 className="text-lg font-semibold text-on-surface mb-4 flex items-center gap-2" style={{ letterSpacing: "-0.025em" }}>
-            <span className="material-symbols-outlined text-[20px] text-secondary" aria-hidden="true">pie_chart</span>
+            <Icon name="pie_chart" size={20} className="text-secondary" />
             Focus Time Distribution (On-Task vs Off-Task)
           </h2>
 

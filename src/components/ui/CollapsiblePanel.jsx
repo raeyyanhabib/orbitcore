@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import Icon from './Icon.jsx';
 
 export default function CollapsiblePanel({ title, icon, children, defaultOpen = true, badge = null, forceOpen = false, onOpen = null }) {
   const storageKey = `orbit_panel_${title.toLowerCase().replace(/\s+/g, '_')}`;
@@ -43,13 +44,7 @@ export default function CollapsiblePanel({ title, icon, children, defaultOpen = 
       >
         <div className="flex items-center gap-2.5">
           {icon && (
-            <span
-              className="material-symbols-outlined text-[18px] text-primary"
-              style={{ fontVariationSettings: "'FILL' 1" }}
-              aria-hidden="true"
-            >
-              {icon}
-            </span>
+            <Icon name={icon} size={18} className="text-primary" />
           )}
           <h2 className="font-bold text-base text-on-surface" style={{ letterSpacing: "-0.025em" }}>
             {title}
@@ -61,12 +56,11 @@ export default function CollapsiblePanel({ title, icon, children, defaultOpen = 
           )}
         </div>
 
-        <span
-          className={`material-symbols-outlined text-[18px] transition-transform duration-200 text-on-surface-variant ${isOpen ? 'rotate-180' : 'rotate-0'}`}
-          aria-hidden="true"
-        >
-          expand_more
-        </span>
+        <Icon
+          name="expand_more"
+          size={18}
+          className={`transition-transform duration-200 text-on-surface-variant ${isOpen ? 'rotate-180' : 'rotate-0'}`}
+        />
       </button>
 
       {/* Panel Body */}

@@ -17,16 +17,18 @@ React 19 Renderer (src/)
 ## Directory Map
 ```text
 orbitcore/
+├── .github/workflows/
+│   └── ci.yml                      # GitHub Actions CI (build, syntax, IPC & DB tests)
 ├── docs/
 │   ├── screenshots/                # 01–06 real UI captures (1440×900)
 │   ├── ARCHITECTURE.md             # Process graph, schema (user_version=2), IPC contract
 │   ├── DESIGN_SYSTEM.md            # Tokens, typography, WCAG AA themes, shortcuts
 │   ├── OrbitCore_Presentation.pptx # 14-slide OrbitCore project deck
-│   ├── PERFORMANCE.md              # ORBIT_PERF=1 benchmarks & budgets
+│   ├── PERFORMANCE.md              # ORBIT_PERF=1 & 200k-log SQLite benchmarks
 │   ├── PRODUCT.md                  # Personas, feature status, roadmap
 │   └── PROJECT_CONVENTION.md       # Naming, layout, IPC sync & a11y rules
 ├── electron/
-│   ├── main.js                     # BrowserWindow lifecycle, IPC router, async logger
+│   ├── main.js                     # BrowserWindow lifecycle, Tray, IPC router, async logger
 │   └── preload.js                  # Whitelisted contextBridge API
 ├── public/
 │   ├── fonts/                      # Self-hosted Plus Jakarta Sans (400–700) + fonts.css
@@ -38,26 +40,29 @@ orbitcore/
 │   ├── capture_screenshots.py      # Playwright screenshot capture against dist/
 │   ├── generate_presentation.py    # python-pptx 14-slide generator
 │   ├── orbiting.bat                # Dev convenience launcher
-│   └── seed_perf_db.py             # Generates 200 tasks / 200k logs benchmark DB
+│   ├── seed_perf_db.py             # Generates 200 tasks / 200k logs benchmark DB
+│   └── verify_contracts.mjs        # Zero-dep IPC contract verifier (npm test)
 ├── server/
-│   ├── db.py                       # SQLite WAL schema, migrations, analytics rollups
+│   ├── tests/
+│   │   └── test_db.py              # Zero-dep Python unittest suite for DB & DBWorker
+│   ├── db.py                       # SQLite WAL schema, migrations, analytics, VACUUM INTO backup
 │   ├── dbworker.py                 # Single-writer worker thread over persistent conn
 │   ├── monitor.py                  # Focus monitor loop, lazy win32/DDG imports, stdio IPC
 │   └── requirements.txt            # Python dependencies
 ├── src/
 │   ├── components/
 │   │   ├── layout/                 # FocusStatusBar, FocusModeOverlay, RemindersOverlay
-│   │   └── ui/                     # TaskRow, CollapsiblePanel, DailyReviewSection, modals
+│   │   └── ui/                     # Icon, CommandPalette, TaskRow, VirtualTaskList, modals
 │   ├── data/                       # themes.js (6 palettes), priority.js (hex + badges)
 │   ├── hooks/                      # useTheme.js
 │   ├── pages/                      # DashboardPage, AnalyticsPage, SettingsPage, OrbitPage
 │   ├── services/                   # electronBridge.js
 │   ├── styles/                     # tokens.css, accessibility.css, fonts.css
-│   ├── App.jsx                     # Navigation, lazy-loaded views, keyed task store
+│   ├── App.jsx                     # Navigation, lazy-loaded views, Ctrl+K, keyed task store
 │   ├── index.css                   # Tailwind layers, utilities, button/label classes
 │   └── main.jsx                    # React mount, JetBrains Mono imports, error boundary
 ├── electron-builder.json           # NSIS + portable packaging config
-├── index.html                      # HTML shell, CSP, offline fonts, SEO/OG meta
+├── index.html                      # HTML shell, strict offline CSP, SEO/OG meta
 ├── package.json                    # Scripts & dependencies (main: electron/main.js)
 ├── PROJECT_MAP.md                  # This file
 ├── pyrightconfig.json              # Python extraPaths: ["server"]
@@ -70,6 +75,9 @@ orbitcore/
 - `getBootstrap` → `bootstrap` (`{tasksPage, settings}`)
 - `getTaskList` → `tasks-page` (`{items, total, offset}`)
 - `createTask` → `task-created`, `task-upserted`
+- `editTask` → `task-upserted`, `task-detail`
 - `startFocus` / `stopFocus` → `focus-started`, `focus-stopped`, `monitor-update`, `focus-tick`, `focus-intervention`
 - `getAnalytics` → `analytics-data`
 - `saveSetting` → `settings-map`
+- `backupDatabase` → `backupDatabaseFile` → `database-backed-up`
+- `set-login-item` → `login-item-status`, `set-minimize-to-tray`

@@ -389,7 +389,7 @@ def build_deck():
     add_rect(s, MARGIN_X, Inches(6.14), SLIDE_W - MARGIN_X * 2, Inches(0.54),
              fill_color=LIGHT_CARD, border_color=LIGHT_BORDER, border_pt=1.0)
     add_text(s, MARGIN_X + Inches(0.20), Inches(6.14), SLIDE_W - MARGIN_X * 2 - Inches(0.40), Inches(0.54),
-             "Offline Plus Jakarta Sans + JetBrains Mono   |   44x44px Hit Targets   |   Instant :focus-visible Rings   |   prefers-reduced-motion",
+             "Offline Fonts & lucide-react SVGs  |  Native <dialog> Modals  |  44x44px Hit Targets  |  prefers-reduced-motion",
              size=9.8, color=DARK_TEXT, bold=True, font=FONT_MONO, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE)
 
     add_footer(s, 8, False)
@@ -467,9 +467,9 @@ def build_deck():
              "Active Window Enforcement", size=19, color=DARK_TEXT, bold=True)
     left_rows = [
         ("Session Lifecycle", "threading.Event + session ID prevents duplicate polling loops."),
-        ("Lazy Win32 Imports", "pywin32, psutil, and DDG load only on first use."),
+        ("Pomodoro Interval Modes", "free / 25-5 / 50-10 countdown inside isolated FocusStatusBar."),
         ("Advisory & Hard-Block", "Flags off-task apps against approved target_apps."),
-        ("Automatic Safety Stops", "30-min idle auto-pause plus configurable autoStopMinutes."),
+        ("Tray & Safety Stops", "System Tray minimize, --hidden boot & 30-min idle auto-pause."),
         ("Atomic Rollup Flushes", "time_logs + daily_focus flush every 15s and on exit."),
     ]
     for i, (h, b) in enumerate(left_rows):
@@ -510,10 +510,10 @@ def build_deck():
                "Measured budgets enforced via ORBIT_PERF=1 instrumentation and a 200k-log seed database.", True)
 
     kpis = [
-        ("< 150 MB", "Orbit Mode RAM Target", "Frameless WebGL widget stays lightweight alongside active dev tools."),
-        ("30 FPS", "Capped WebGL Loop", "Automatic visibilitychange pause, 3-layer starfield, 50-planet cap."),
-        ("v2", "SQLite Schema Rollups", "PRAGMA user_version = 2 with daily_focus table & partial deadline index."),
-        ("<= 6/min", "Focus Renderer Commits", "Isolated FocusStatusBar timer & ref-tracked idle detection prevent thrash."),
+        ("6.57 ms", "Analytics Query (200k)", "daily_focus rollup table answers 7-day analytics in under 7 ms."),
+        ("0.51 ms", "Task Page Query", "Paginated SQLite WAL read across 200 seeded tasks & 200k logs."),
+        ("322.7 KB", "Main JS Bundle", "92.5 KB gzip — down from 823 KB via lazy Orbit/modals & SVG icons."),
+        ("17 / 100", "Virtualized DOM Nodes", "VirtualTaskList mounts visible rows only for smooth 60 FPS scroll."),
     ]
     kw = Inches(2.82)
     kgap = Inches(0.25)
@@ -533,9 +533,9 @@ def build_deck():
     by = Inches(5.38)
     add_rect(s, MARGIN_X, by, SLIDE_W - MARGIN_X * 2, Inches(1.12), fill_color=DARK_CARD, border_color=DARK_BORDER, border_pt=1.0)
     highlights = [
-        ("Startup Milestones", "app-ready, dashboard-created, python-spawned, and python-db-ready marks logged when ORBIT_PERF=1."),
-        ("Async Main Process", "1s buffered async log writer + sync flush on quit, async PowerShell pinning, and async file dialogs."),
-        ("Hardened SQLite", "Parameterized queries + EDITABLE_TASK_FIELDS column whitelist close SQL injection paths."),
+        ("Online WAL Backup", "VACUUM INTO + PRAGMA quick_check compacts 27.7 MB DB in 356 ms."),
+        ("Async Main Process", "1s buffered log writer, single cached Tray icon & async dialogs."),
+        ("Automated QA & CI", "IPC contract verifier + 6 Python DB tests run in 0.17 s on GitHub CI."),
     ]
     hw = Inches(3.70)
     for i, (ht, hd) in enumerate(highlights):
@@ -554,12 +554,12 @@ def build_deck():
     benefits = [
         ("01", "100% Local & Private",
          "Zero accounts, zero cloud sync, zero telemetry. Every task, focus session, and analytics rollup lives in one local SQLite WAL file you own and can export."),
-        ("02", "Offline-First Desktop Speed",
-         "Self-hosted Plus Jakarta Sans and bundled JetBrains Mono load immediately with no CDN dependency. Vite 8 code-splits Three.js and heavy modals for snappy boot."),
+        ("02", "100% Offline Desktop Speed",
+         "Self-hosted Plus Jakarta Sans, bundled JetBrains Mono, and tree-shaken lucide-react SVGs load with zero CDN calls under a strict 'self' CSP."),
         ("03", "Accessible, Low-Friction UX",
-         "WCAG 2.2 AA contrast across 6 themes, keyboard shortcuts (Ctrl+N, Ctrl+O, Ctrl+Q, ?), 44x44px hit targets, instant focus rings, and reduced-motion fallbacks."),
-        ("04", "Clean, Maintainable Architecture",
-         "Strict separation across electron/, server/, and src/ with documented IPC contracts, single-writer DB access, and repeatable benchmark seeding."),
+         "WCAG 2.2 AA contrast across 6 themes, Command Palette (Ctrl+K), native <dialog> modals, tag chips, 44x44px targets & reduced motion."),
+        ("04", "Verified & Maintainable",
+         "Strict electron/, server/, and src/ separation guarded by zero-dep IPC contract checks, SQLite unit tests, and GitHub Actions CI."),
     ]
     for i, (num, head, desc) in enumerate(benefits):
         col = i % 2
@@ -585,30 +585,29 @@ def build_deck():
 
     tree_text = (
         "orbitcore/\n"
+        "├── .github/workflows/ci.yml # Build, syntax & test CI\n"
         "├── docs/\n"
         "│   ├── screenshots/         # 01–06 captures\n"
         "│   ├── ARCHITECTURE.md      # Process & IPC spec\n"
-        "│   ├── PROJECT_CONVENTION.md\n"
         "│   └── OrbitCore_Presentation.pptx\n"
-        "├── electron/                # Desktop shell\n"
-        "│   ├── main.js              # Lifecycle & router\n"
+        "├── electron/                # Desktop shell & Tray\n"
+        "│   ├── main.js              # Lifecycle, Tray, router\n"
         "│   └── preload.js           # contextBridge API\n"
         "├── public/\n"
         "│   ├── fonts/               # Plus Jakarta Sans\n"
-        "│   ├── reminders/           # 25 local prompts\n"
-        "│   ├── favicon.svg\n"
-        "│   └── og-preview.svg\n"
-        "├── scripts/                 # Build, seed & QA\n"
+        "│   └── reminders/           # 25 local prompts\n"
+        "├── scripts/                 # Capture, seed & IPC QA\n"
+        "│   └── verify_contracts.mjs # 3-point IPC checker\n"
         "├── server/                  # Python + SQLite\n"
-        "│   ├── db.py                # WAL schema & rollups\n"
+        "│   ├── tests/test_db.py     # unittest suite (6/6)\n"
+        "│   ├── db.py                # WAL, rollups, backup\n"
         "│   ├── dbworker.py          # Single-writer queue\n"
         "│   └── monitor.py           # Active-window loop\n"
         "├── src/                     # React 19 frontend\n"
         "│   ├── components/layout/   # Status bar, overlays\n"
-        "│   ├── components/ui/       # TaskRow, modals\n"
+        "│   ├── components/ui/       # Icon, Ctrl+K, dialogs\n"
         "│   ├── data/                # themes.js, priority.js\n"
-        "│   ├── hooks/               # useTheme.js\n"
-        "│   ├── pages/               # Dashboard, Analytics, Settings, Orbit\n"
+        "│   ├── pages/               # Today, Analytics, Set, 3D\n"
         "│   ├── services/            # electronBridge.js\n"
         "│   └── styles/              # tokens & a11y CSS\n"
         "├── PROJECT_MAP.md\n"
@@ -655,13 +654,13 @@ def build_deck():
     tw = Inches(5.85)
     ty = Inches(2.06)
     stack_rows = [
-        ("Desktop Shell", "Electron 42 (contextIsolation, async IPC)"),
-        ("UI Framework", "React 19 + Vite 8 (Rolldown code-splitting)"),
-        ("3D Engine", "Three.js (30 FPS cap, rAF raycasting)"),
-        ("Styling & Fonts", "Tailwind CSS 3, Plus Jakarta Sans, JetBrains Mono"),
+        ("Desktop Shell", "Electron 42 (Tray, contextIsolation, IPC)"),
+        ("UI Framework", "React 19 + Vite 8 (native <dialog>, Ctrl+K)"),
+        ("3D Engine", "Three.js (30 FPS cap, depth light, parallax)"),
+        ("Icons & Fonts", "lucide-react, Jakarta Sans, JetBrains Mono"),
         ("Backend Monitor", "Python 3.10+, pywin32, psutil, PyInstaller"),
-        ("Database", "SQLite 3 (WAL mode, daily_focus rollups)"),
-        ("QA & Tooling", "Playwright Chromium, python-pptx, ORBIT_PERF=1"),
+        ("Database", "SQLite 3 WAL (rollups, VACUUM INTO backup)"),
+        ("QA & CI", "unittest, verify_contracts.mjs, GitHub CI"),
     ]
     row_h = Inches(0.45)
     add_rect(s, tx, ty, tw, row_h, fill_color=DARK_BG)
@@ -681,12 +680,12 @@ def build_deck():
     rmx = Inches(6.90)
     rmw = Inches(5.78)
     add_text(s, rmx, Inches(2.10), rmw, Inches(0.32),
-             "PLANNED ROADMAP", size=10.5, color=ACCENT_LIGHT, bold=True, font=FONT_MONO)
+             "RECENTLY SHIPPED & NEXT", size=10.5, color=ACCENT_LIGHT, bold=True, font=FONT_MONO)
     roadmap = [
-        ("01", "Projects Sidebar", "Focused 5–8 project cap to keep weekly work scannable."),
-        ("02", "Suggested Tag Set", "Quick presets (@waiting, @review, @blocked, @today)."),
-        ("03", "Read-Only Calendar Export", "One-way Google Calendar export without cloud lock-in."),
-        ("04", "Automated Integration Suite", "End-to-end Electron + Python IPC contract test runner."),
+        ("DONE", "Offline Icons, Native <dialog> & Ctrl+K", "Zero CDN assets, Command Palette & Pomodoro focus modes."),
+        ("DONE", "Tray, WAL Backup & Automated CI", "System Tray, VACUUM INTO backups, 6 DB tests & IPC checks."),
+        ("NEXT", "Projects Sidebar", "Focused 5–8 project cap to keep weekly work scannable."),
+        ("NEXT", "Read-Only Calendar Export", "One-way Google Calendar export without cloud lock-in."),
     ]
     for i, (num, head, desc) in enumerate(roadmap):
         ry = Inches(2.50) + i * Inches(0.84)

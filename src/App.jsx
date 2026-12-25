@@ -8,6 +8,7 @@ import SettingsPage from "./pages/SettingsPage.jsx";
 import RemindersOverlay from "./components/layout/RemindersOverlay.jsx";
 import FocusModeOverlay from "./components/layout/FocusModeOverlay.jsx";
 import FocusStatusBar from "./components/layout/FocusStatusBar.jsx";
+import Icon from "./components/ui/Icon.jsx";
 import { useTheme } from "./hooks/useTheme";
 import THEMES from "./data/themes";
 
@@ -16,11 +17,13 @@ const loadOrbitPage = () => import("./pages/OrbitPage.jsx");
 const loadAnalyticsPage = () => import("./pages/AnalyticsPage.jsx");
 const loadFirstRunModal = () => import("./components/ui/FirstRunModal.jsx");
 const loadKeyboardHelpModal = () => import("./components/ui/KeyboardHelpModal.jsx");
+const loadCommandPalette = () => import("./components/ui/CommandPalette.jsx");
 
 const OrbitPage = lazy(loadOrbitPage);
 const AnalyticsPage = lazy(loadAnalyticsPage);
 const FirstRunModal = lazy(loadFirstRunModal);
 const KeyboardHelpModal = lazy(loadKeyboardHelpModal);
+const CommandPalette = lazy(loadCommandPalette);
 
 function tasksReducer(state, action) {
   switch (action.type) {
@@ -91,6 +94,7 @@ export default function App() {
   const [tasksLoading, setTasksLoading] = useState(true);
   const [showFirstRunModal, setShowFirstRunModal] = useState(false);
   const [showHelpModal, setShowHelpModal] = useState(false);
+  const [showCommandPalette, setShowCommandPalette] = useState(false);
 
   const firstTasksMarkedRef = useRef(false);
   const lastAnalyticsFetchRef = useRef(0);
@@ -164,6 +168,8 @@ export default function App() {
       loadOrbitPage();
     } else if (tab === "help") {
       loadKeyboardHelpModal();
+    } else if (tab === "palette") {
+      loadCommandPalette();
     }
   }, [isBeginnerMode, requestAnalytics]);
 
@@ -178,7 +184,11 @@ export default function App() {
       const isTyping = tag === "input" || tag === "textarea" || tag === "select";
 
       if (e.ctrlKey || e.metaKey) {
-        if (e.key === "o" || e.key === "O") {
+        if (e.key === "k" || e.key === "K") {
+          e.preventDefault();
+          loadCommandPalette();
+          setShowCommandPalette((prev) => !prev);
+        } else if (e.key === "o" || e.key === "O") {
           e.preventDefault();
           handleModeTransition(currentMode === "orbit" ? "dashboard" : "orbit");
         } else if (e.key === "1") {
@@ -198,13 +208,13 @@ export default function App() {
       if (e.key === "?" && !isTyping) {
         e.preventDefault();
         setShowHelpModal((prev) => !prev);
-      } else if (e.key === "Escape" && !showHelpModal && !showFirstRunModal && isFocusActive) {
+      } else if (e.key === "Escape" && !showHelpModal && !showFirstRunModal && !showCommandPalette && isFocusActive) {
         handlePauseFocus();
       }
     };
     window.addEventListener("keydown", handleGlobalShortcuts);
     return () => window.removeEventListener("keydown", handleGlobalShortcuts);
-  }, [currentMode, handleModeTransition, isBeginnerMode, showHelpModal, showFirstRunModal, isFocusActive, handlePauseFocus, requestAnalytics]);
+  }, [currentMode, handleModeTransition, isBeginnerMode, showHelpModal, showFirstRunModal, showCommandPalette, isFocusActive, handlePauseFocus, requestAnalytics]);
 
   // Main IPC subscriptions
   useEffect(() => {
@@ -331,6 +341,23 @@ export default function App() {
       triggerToast(data.success ? "success" : "error", data.success ? "Settings exported." : `Export failed: ${data.error}`);
     });
 
+    window.electronAPI.onReceiveFromMain("database-backed-up", (data) => {
+      if (data?.success) {
+        const kb = data.bytes ? ` (${Math.max(1, Math.round(data.bytes / 1024))} KB)` : "";
+        triggerToast("success", `Database backup saved${kb}.`);
+      } else {
+        triggerToast("error", `Backup failed: ${data?.error || "Unknown error"}`);
+      }
+    });
+
+    window.electronAPI.onReceiveFromMain("login-item-status", (data) => {
+      if (data?.error) {
+        triggerToast("error", `Startup toggle failed: ${data.error}`);
+      } else {
+        triggerToast("success", data?.enabled ? "OrbitCore will launch at Windows startup." : "Windows startup launch disabled.");
+      }
+    });
+
     window.electronAPI.onReceiveFromMain("analytics-data", (data) => {
       setAnalyticsData(data);
       setAnalyticsLoading(false);
@@ -407,9 +434,7 @@ export default function App() {
             className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 pulse-glow"
             style={{ background: "var(--primary-container)" }}
           >
-            <span className="material-symbols-outlined text-[20px]" style={{ color: "var(--primary)", fontVariationSettings: "'FILL' 1" }}>
-              rocket_launch
-            </span>
+            <Icon name="rocket_launch" size={20} style={{ color: "var(--primary)" }} />
           </div>
           <div>
             <p className="text-sm font-extrabold tracking-tight leading-none" style={{ color: "var(--primary)" }}>OrbitCore</p>
@@ -450,9 +475,7 @@ export default function App() {
                       : {}
                   }
                 >
-                  <span className="material-symbols-outlined text-[20px]" style={{ fontVariationSettings: activeTab === tab ? "'FILL' 1" : "'FILL' 0" }}>
-                    {icon}
-                  </span>
+                  <Icon name={icon} size={20} />
                   {label}
                 </button>
               </li>
@@ -469,7 +492,7 @@ export default function App() {
               }}
               className="w-full min-h-[44px] flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-variant/30 transition-colors cursor-pointer"
             >
-              <span className="material-symbols-outlined text-[20px]">help</span>
+              <Icon name="help" size={20} />
               Help
               <kbd className="ml-auto font-mono-num text-xs px-1.5 py-0.5 rounded bg-surface text-on-surface-variant border border-outline-variant">?</kbd>
             </button>
@@ -487,7 +510,7 @@ export default function App() {
                 color: currentTheme.mode === "light" ? "var(--on-primary-container)" : "var(--primary)",
               }}
             >
-              <span className="material-symbols-outlined text-[20px]" style={{ fontVariationSettings: "'FILL' 1" }}>orbit</span>
+              <Icon name="orbit" size={20} />
               Orbit Mode
               <span className="ml-auto font-mono-num text-xs font-medium opacity-80">3D</span>
             </button>
@@ -507,9 +530,7 @@ export default function App() {
             onClick={toggleThemeMode}
             className="w-full min-h-[44px] flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition-colors hover:bg-surface-variant/40 cursor-pointer text-on-surface-variant hover:text-on-surface"
           >
-            <span className="material-symbols-outlined text-[16px]">
-              {currentTheme.mode === "dark" ? "light_mode" : "dark_mode"}
-            </span>
+            <Icon name={currentTheme.mode === "dark" ? "light_mode" : "dark_mode"} size={16} />
             {currentTheme.mode === "dark" ? "Light Mode" : "Dark Mode"}
           </button>
         </div>
@@ -528,9 +549,13 @@ export default function App() {
           isFocusActive={isFocusActive}
           activeTask={activeTask}
           autoStopMinutes={settings.autoStopMinutes}
-          themeMode={currentTheme.mode}
+          focusIntervalMode={settings.focusIntervalMode || "free"}
           onStopFocus={handlePauseFocus}
           onOpenMobileMenu={() => setIsMobileMenuOpen(true)}
+          onOpenCommandPalette={() => {
+            loadCommandPalette();
+            setShowCommandPalette(true);
+          }}
           triggerToast={triggerToast}
         />
 
@@ -591,9 +616,7 @@ export default function App() {
                 : "bg-error-container text-on-error-container"
             }`}
           >
-            <span className="material-symbols-outlined text-[18px]">
-              {toast.type === "success" ? "check_circle" : "error"}
-            </span>
+            <Icon name={toast.type === "success" ? "check_circle" : "error"} size={18} />
             <span>{toast.message}</span>
             {toast.actionLabel && toast.onAction && (
               <button
@@ -619,6 +642,38 @@ export default function App() {
         {showHelpModal && (
           <Suspense fallback={null}>
             <KeyboardHelpModal isOpen={showHelpModal} onClose={() => setShowHelpModal(false)} />
+          </Suspense>
+        )}
+
+        {showCommandPalette && (
+          <Suspense fallback={null}>
+            <CommandPalette
+              isOpen={showCommandPalette}
+              onClose={() => setShowCommandPalette(false)}
+              taskList={taskList}
+              isFocusActive={isFocusActive}
+              isBeginnerMode={isBeginnerMode}
+              onNavigate={(tab) => {
+                setActiveTab(tab);
+                if (tab === "analytics") requestAnalytics();
+              }}
+              onStartFocus={handleStartFirstFocus}
+              onStopFocus={() => handlePauseFocus()}
+              onToggleTheme={toggleThemeMode}
+              onToggleOrbit={() => handleModeTransition(currentMode === "orbit" ? "dashboard" : "orbit")}
+              onNewTask={() => {
+                setActiveTab("tasks");
+                setTimeout(() => {
+                  window.dispatchEvent(new KeyboardEvent("keydown", { key: "n", ctrlKey: true }));
+                }, 60);
+              }}
+              onOpenHelp={() => setShowHelpModal(true)}
+              onBackupDb={() => window.electronAPI.sendTaskAction("backupDatabase")}
+              onExportCsv={() => {
+                window.electronAPI.sendTaskAction("exportLogs");
+                triggerToast("success", "Focus logs exported to Desktop CSV.");
+              }}
+            />
           </Suspense>
         )}
 

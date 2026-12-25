@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import Icon from '../ui/Icon.jsx';
 
 export default function RemindersOverlay() {
   const [currentReminder, setCurrentReminder] = useState("");
@@ -98,7 +99,7 @@ export default function RemindersOverlay() {
         {/* Header bar */}
         <div className="flex items-center justify-between min-h-[44px] bg-primary/15 px-4 border-b border-outline-variant/40">
           <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-primary text-lg" aria-hidden="true">lightbulb</span>
+            <Icon name="lightbulb" size={18} className="text-primary" />
             <span className="text-sm font-semibold text-primary">Reminder</span>
           </div>
           <button
@@ -107,7 +108,7 @@ export default function RemindersOverlay() {
             aria-label="Dismiss reminder"
             className="min-h-[44px] min-w-[44px] -mr-2 text-on-surface-variant hover:text-on-surface rounded-lg hover:bg-surface-variant/40 transition-colors cursor-pointer flex items-center justify-center"
           >
-            <span className="material-symbols-outlined text-sm" aria-hidden="true">close</span>
+            <Icon name="close" size={16} />
           </button>
         </div>
 

@@ -13,7 +13,7 @@
     "make-portable": "npx electron-builder --win portable",
     "dist": "npm run build && npm run make",
     "dist-portable": "npm run build && npm run make-portable",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node scripts/verify_contracts.mjs && python -m unittest discover -s server/tests -v"
   },
   "keywords": [],
   "author": "OrbitCore Contributors",
@@ -21,9 +21,8 @@
   "type": "commonjs",
   "dependencies": {
     "@fontsource/jetbrains-mono": "^5.3.1",
-    "chart.js": "^4.5.1",
+    "lucide-react": "^1.96.0",
     "react": "^19.2.6",
-    "react-chartjs-2": "^5.3.1",
     "react-dom": "^19.2.6",
     "three": "^0.184.0"
   },

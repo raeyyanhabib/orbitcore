@@ -1,0 +1,42 @@
+name: OrbitCore CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Syntax-check Electron main & preload
+        run: |
+          node --check electron/main.js
+          node --check electron/preload.js
+
+      - name: Syntax-check Python backend & scripts
+        run: python -m py_compile server/db.py server/dbworker.py server/monitor.py scripts/seed_perf_db.py
+
+      - name: Run IPC contract check & Python DB tests
+        run: npm test

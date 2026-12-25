@@ -1,16 +1,23 @@
-// src/renderer/components/FocusStatusBar.jsx
-// Isolates elapsed focus timer, activity tracking (useRef), and auto-stop checks
-// so App.jsx never re-renders on mousemove, keydown, or timer ticks.
+// src/components/layout/FocusStatusBar.jsx
+// Isolates elapsed focus timer, optional Pomodoro/interval countdown, activity tracking (useRef),
+// and auto-stop checks so App.jsx never re-renders on mousemove, keydown, or timer ticks.
 
 import React, { useState, useEffect, useRef } from "react";
+import Icon from "../ui/Icon.jsx";
+
+const INTERVAL_PRESETS = {
+  "25/5": { workMin: 25, breakMin: 5 },
+  "50/10": { workMin: 50, breakMin: 10 },
+};
 
 export default function FocusStatusBar({
   isFocusActive,
   activeTask,
   autoStopMinutes,
-  themeMode,
+  focusIntervalMode = "free",
   onStopFocus,
   onOpenMobileMenu,
+  onOpenCommandPalette,
   triggerToast,
 }) {
   const [elapsedMinutes, setElapsedMinutes] = useState(0);
@@ -18,8 +25,11 @@ export default function FocusStatusBar({
   const lastActivityRef = useRef(Date.now());
   const lastBumpRef = useRef(0);
   const stoppingRef = useRef(false);
+  const blockNotifiedRef = useRef(false);
 
-  // Throttled activity tracker in ref (0 React re-renders)
+  const preset = INTERVAL_PRESETS[focusIntervalMode] || null;
+
+  // Throttled activity tracker in ref (0 React re-renders on pointer/key bursts)
   useEffect(() => {
     if (!isFocusActive) return;
     lastActivityRef.current = Date.now();
@@ -40,23 +50,34 @@ export default function FocusStatusBar({
     };
   }, [isFocusActive]);
 
-  // 15s display timer + 30s idle / auto-stop guard (side effects outside setState)
+  // 15s display timer + Pomodoro block nudge + 30s idle / auto-stop guard
   useEffect(() => {
     if (!isFocusActive) {
       startedAtRef.current = null;
       stoppingRef.current = false;
+      blockNotifiedRef.current = false;
       setElapsedMinutes(0);
       return;
     }
 
     startedAtRef.current = Date.now();
     stoppingRef.current = false;
+    blockNotifiedRef.current = false;
     setElapsedMinutes(0);
 
     const tickTimer = setInterval(() => {
       if (!startedAtRef.current) return;
       const mins = Math.floor((Date.now() - startedAtRef.current) / 60000);
       setElapsedMinutes((prev) => (prev === mins ? prev : mins));
+
+      // Fire one gentle break nudge when the configured work block completes
+      if (preset && !blockNotifiedRef.current && mins >= preset.workMin) {
+        blockNotifiedRef.current = true;
+        triggerToast?.(
+          "success",
+          `${preset.workMin}-min focus block complete! Take a ${preset.breakMin}-min break.`
+        );
+      }
     }, 15000);
 
     const guardTimer = setInterval(() => {
@@ -81,7 +102,9 @@ export default function FocusStatusBar({
       clearInterval(tickTimer);
       clearInterval(guardTimer);
     };
-  }, [isFocusActive, autoStopMinutes, onStopFocus, triggerToast]);
+  }, [isFocusActive, autoStopMinutes, preset, onStopFocus, triggerToast]);
+
+  const remainingMin = preset ? Math.max(0, preset.workMin - elapsedMinutes) : null;
 
   return (
     <header
@@ -94,7 +117,7 @@ export default function FocusStatusBar({
           aria-label="Open navigation menu"
           className="md:hidden text-on-surface-variant hover:text-primary min-h-[44px] min-w-[44px] p-2 bg-surface-container rounded-xl flex items-center justify-center gap-1.5 text-xs font-semibold cursor-pointer"
         >
-          <span className="material-symbols-outlined text-[18px]">menu</span>
+          <Icon name="menu" size={18} />
         </button>
 
         {isFocusActive ? (
@@ -110,6 +133,7 @@ export default function FocusStatusBar({
             <span className="text-on-surface-variant shrink-0" aria-hidden="true">·</span>
             <span className="font-mono-num text-xs font-medium text-primary shrink-0">
               {elapsedMinutes} min elapsed
+              {remainingMin !== null && remainingMin > 0 ? ` · ${remainingMin}m left` : ""}
             </span>
           </div>
         ) : (
@@ -120,13 +144,28 @@ export default function FocusStatusBar({
       </div>
 
       <div className="flex items-center gap-2 shrink-0">
+        {onOpenCommandPalette && (
+          <button
+            type="button"
+            onClick={onOpenCommandPalette}
+            aria-label="Open command palette"
+            className="min-h-[44px] px-3 py-2 rounded-xl bg-surface-container border border-outline-variant/50 hover:border-primary/60 text-on-surface-variant hover:text-on-surface text-xs font-medium hidden sm:flex items-center gap-2 transition-colors cursor-pointer"
+          >
+            <Icon name="search" size={15} />
+            <span>Commands</span>
+            <kbd className="font-mono-num text-[11px] px-1.5 py-0.5 rounded bg-surface border border-outline-variant">
+              Ctrl+K
+            </kbd>
+          </button>
+        )}
+
         {isFocusActive && (
           <button
             type="button"
             onClick={() => onStopFocus()}
             className="min-h-[44px] px-3.5 py-2 rounded-xl bg-error-container text-on-error-container text-xs font-semibold flex items-center gap-2 hover:opacity-90 cursor-pointer"
           >
-            <span className="material-symbols-outlined text-[16px]">stop_circle</span>
+            <Icon name="stop_circle" size={16} />
             <span>Stop Focus</span>
             <kbd className="font-mono-num text-[11px] px-1.5 py-0.5 rounded bg-background/20">Esc</kbd>
           </button>

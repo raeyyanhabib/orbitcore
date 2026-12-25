@@ -638,6 +638,44 @@ def getDailyInsights(connection):
     }
 
 
+def backupDatabase(connection, targetPath):
+    """
+    Creates a safe, compacted, standalone SQLite backup while in WAL mode using VACUUM INTO.
+    Raw file copies are unsafe in WAL mode because committed frames may reside in the -wal file.
+    """
+    resolved = os.path.abspath(targetPath)
+    parent = os.path.dirname(resolved)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+
+    # VACUUM INTO fails if the destination file already exists
+    if os.path.exists(resolved):
+        os.remove(resolved)
+
+    # VACUUM INTO cannot run inside an open explicit transaction
+    if connection.in_transaction:
+        connection.commit()
+
+    # Parameter substitution is unsupported for VACUUM INTO filenames; escape single quotes safely
+    escaped = resolved.replace("'", "''")
+    connection.execute(f"VACUUM INTO '{escaped}'")
+
+    # Verify backup structural integrity before reporting success
+    checkConn = sqlite3.connect(f"file:{resolved}?mode=ro", uri=True)
+    try:
+        result = checkConn.execute("PRAGMA quick_check;").fetchone()[0]
+        if result != "ok":
+            raise RuntimeError(f"Backup integrity check failed: {result}")
+    finally:
+        checkConn.close()
+
+    return {
+        "success": True,
+        "path": resolved,
+        "bytes": os.path.getsize(resolved),
+    }
+
+
 # Self-test block to verify table creation, migrations, and DB operations when run standalone
 if __name__ == "__main__":
     print("Testing Orbit Database initialization & v1->v2 migration...")

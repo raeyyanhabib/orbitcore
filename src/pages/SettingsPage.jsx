@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import Icon from '../components/ui/Icon.jsx';
 
 function ThemePreviewCard({ themeKey, themeData, isActive, onSelect }) {
   const c = themeData.colors || {};
@@ -74,9 +75,7 @@ function ThemePreviewCard({ themeKey, themeData, isActive, onSelect }) {
           />
         </div>
         {isActive && (
-          <span className="material-symbols-outlined text-primary text-[18px]" aria-hidden="true">
-            check_circle
-          </span>
+          <Icon name="check_circle" size={18} className="text-primary" />
         )}
       </div>
 
@@ -104,6 +103,20 @@ export default function SettingsPage({ settings, theme, themeName, onThemeChange
 
   const handleImport = () => {
     window.electronAPI.sendTaskAction("importSettings");
+  };
+
+  const handleBackupDatabase = () => {
+    window.electronAPI.sendTaskAction("backupDatabase");
+  };
+
+  const handleMinimizeToTrayToggle = (enabled) => {
+    updateSetting("minimizeToTray", enabled ? "true" : "false");
+    window.electronAPI.sendTaskAction("set-minimize-to-tray", { enabled });
+  };
+
+  const handleLaunchAtStartupToggle = (enabled) => {
+    updateSetting("launchAtStartup", enabled ? "true" : "false");
+    window.electronAPI.sendTaskAction("set-login-item", { enabled });
   };
 
   const handleOpacityChange = (val) => {
@@ -135,7 +148,7 @@ export default function SettingsPage({ settings, theme, themeName, onThemeChange
         <div className="lg:col-span-2 surface-glass rounded-2xl p-6 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <span className="material-symbols-outlined text-primary text-2xl" aria-hidden="true">palette</span>
+              <Icon name="palette" size={24} className="text-primary" />
               <div>
                 <h2 className="text-lg font-bold text-on-surface" style={{ letterSpacing: "-0.025em" }}>Color Themes</h2>
                 <p className="text-xs text-on-surface-variant">Select a dark or light palette tailored to your environment.</p>
@@ -202,7 +215,7 @@ export default function SettingsPage({ settings, theme, themeName, onThemeChange
         {/* Orbit Mode Preferences */}
         <div className="lg:col-span-2 surface-glass rounded-2xl p-6 flex flex-col gap-6">
           <div className="flex items-center gap-3">
-            <span className="material-symbols-outlined text-primary" aria-hidden="true">public</span>
+            <Icon name="public" size={20} className="text-primary" />
             <h2 className="text-lg font-bold text-on-surface" style={{ letterSpacing: "-0.025em" }}>Orbit Mode Preferences</h2>
           </div>
 
@@ -321,7 +334,7 @@ export default function SettingsPage({ settings, theme, themeName, onThemeChange
         {/* User Profile panel */}
         <div className="surface-glass rounded-2xl p-6 flex flex-col gap-4">
           <div className="flex items-center gap-3">
-            <span className="material-symbols-outlined text-primary" aria-hidden="true">person</span>
+            <Icon name="person" size={20} className="text-primary" />
             <h2 className="text-lg font-bold text-on-surface" style={{ letterSpacing: "-0.025em" }}>User Profile</h2>
           </div>
 
@@ -370,7 +383,7 @@ export default function SettingsPage({ settings, theme, themeName, onThemeChange
         {/* Display panel */}
         <div className="surface-glass rounded-2xl p-6 flex flex-col gap-4">
           <div className="flex items-center gap-3">
-            <span className="material-symbols-outlined text-primary" aria-hidden="true">desktop_windows</span>
+            <Icon name="desktop_windows" size={20} className="text-primary" />
             <h2 className="text-lg font-bold text-on-surface" style={{ letterSpacing: "-0.025em" }}>Display &amp; Focus</h2>
           </div>
 
@@ -418,6 +431,69 @@ export default function SettingsPage({ settings, theme, themeName, onThemeChange
 
           <div className="flex justify-between items-center gap-4 pt-2">
             <div>
+              <label htmlFor="focus-interval-select" className="text-sm font-semibold text-on-surface block">
+                Focus Interval Mode
+              </label>
+              <p className="text-xs text-on-surface-variant">Optional Pomodoro block countdown inside the status bar.</p>
+            </div>
+            <select
+              id="focus-interval-select"
+              value={localSettings.focusIntervalMode || "free"}
+              onChange={(e) => updateSetting("focusIntervalMode", e.target.value)}
+              className="bg-surface text-on-surface text-xs rounded-lg px-3 py-2 min-h-[44px] cursor-pointer border border-outline-variant"
+            >
+              <option value="free">Free Focus</option>
+              <option value="25/5">Pomodoro 25 / 5</option>
+              <option value="50/10">Deep Work 50 / 10</option>
+            </select>
+          </div>
+
+          <div className="flex justify-between items-center gap-4 pt-2">
+            <div>
+              <label htmlFor="minimize-tray-toggle" className="text-sm font-semibold text-on-surface block">
+                Minimize to System Tray
+              </label>
+              <p className="text-xs text-on-surface-variant">Keep monitoring silently in the Windows tray when closing.</p>
+            </div>
+            <label
+              htmlFor="minimize-tray-toggle"
+              className="relative inline-flex items-center justify-center min-h-[44px] min-w-[44px] cursor-pointer shrink-0"
+            >
+              <input
+                id="minimize-tray-toggle"
+                type="checkbox"
+                className="sr-only peer"
+                checked={localSettings.minimizeToTray === "true"}
+                onChange={(e) => handleMinimizeToTrayToggle(e.target.checked)}
+              />
+              <div className="relative w-11 h-6 bg-surface-variant rounded-full peer peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-transform peer-checked:bg-primary" />
+            </label>
+          </div>
+
+          <div className="flex justify-between items-center gap-4 pt-2">
+            <div>
+              <label htmlFor="launch-startup-toggle" className="text-sm font-semibold text-on-surface block">
+                Launch at Windows Startup
+              </label>
+              <p className="text-xs text-on-surface-variant">Start OrbitCore quietly in the background when you sign in.</p>
+            </div>
+            <label
+              htmlFor="launch-startup-toggle"
+              className="relative inline-flex items-center justify-center min-h-[44px] min-w-[44px] cursor-pointer shrink-0"
+            >
+              <input
+                id="launch-startup-toggle"
+                type="checkbox"
+                className="sr-only peer"
+                checked={localSettings.launchAtStartup === "true"}
+                onChange={(e) => handleLaunchAtStartupToggle(e.target.checked)}
+              />
+              <div className="relative w-11 h-6 bg-surface-variant rounded-full peer peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-transform peer-checked:bg-primary" />
+            </label>
+          </div>
+
+          <div className="flex justify-between items-center gap-4 pt-2">
+            <div>
               <label htmlFor="animations-toggle" className="text-sm font-semibold text-on-surface block">
                 Animations
               </label>
@@ -442,7 +518,7 @@ export default function SettingsPage({ settings, theme, themeName, onThemeChange
         {/* Monitoring panel */}
         <div className="surface-glass rounded-2xl p-6 flex flex-col gap-4">
           <div className="flex items-center gap-3">
-            <span className="material-symbols-outlined text-secondary" aria-hidden="true">track_changes</span>
+            <Icon name="track_changes" size={20} className="text-secondary" />
             <h2 className="text-lg font-bold text-on-surface" style={{ letterSpacing: "-0.025em" }}>Monitoring</h2>
           </div>
 
@@ -491,7 +567,7 @@ export default function SettingsPage({ settings, theme, themeName, onThemeChange
         {/* Data panel */}
         <div className="surface-glass rounded-2xl p-6 flex flex-col gap-4">
           <div className="flex items-center gap-3">
-            <span className="material-symbols-outlined text-error" aria-hidden="true">database</span>
+            <Icon name="database" size={20} className="text-error" />
             <h2 className="text-lg font-bold text-on-surface" style={{ letterSpacing: "-0.025em" }}>Data Management</h2>
           </div>
 
@@ -500,14 +576,14 @@ export default function SettingsPage({ settings, theme, themeName, onThemeChange
               <h3 className="text-sm font-semibold text-on-surface">Backup &amp; Export</h3>
               <p className="text-xs text-on-surface-variant">Configurations and time logs.</p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={handleImport}
                 title="Import Settings"
                 className="btn-secondary text-xs px-3 py-2"
               >
-                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">upload</span> Import
+                <Icon name="upload" size={16} /> Import
               </button>
               <button
                 type="button"
@@ -515,7 +591,15 @@ export default function SettingsPage({ settings, theme, themeName, onThemeChange
                 title="Export Settings"
                 className="btn-secondary text-xs px-3 py-2"
               >
-                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">download</span> Export
+                <Icon name="download" size={16} /> Export
+              </button>
+              <button
+                type="button"
+                onClick={handleBackupDatabase}
+                title="Create Online SQLite Backup"
+                className="btn-secondary text-xs px-3 py-2"
+              >
+                <Icon name="save" size={16} /> Backup DB
               </button>
             </div>
           </div>

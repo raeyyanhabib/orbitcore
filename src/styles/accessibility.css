@@ -99,6 +99,30 @@ textarea:focus-visible,
   animation: checkmarkDraw 280ms ease-out forwards;
 }
 
+/* Native <dialog> top-layer scroll containment and backdrop styling.
+   Never set display unconditionally on dialog — let the UA [open] rule control visibility. */
+dialog.orbit-dialog {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--on-surface);
+  max-width: calc(100vw - 2rem);
+  max-height: calc(100vh - 2rem);
+  overflow: visible;
+}
+
+dialog.orbit-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.orbit-dialog::backdrop {
+  background: color-mix(in srgb, var(--background) 80%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
 /* Mandatory reduced-motion fallback for all animations and transitions */
 @media (prefers-reduced-motion: reduce) {
   *,

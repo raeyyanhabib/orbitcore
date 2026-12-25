@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { PRIORITY_BADGE } from '../../data/priority';
+import Icon from './Icon.jsx';
 
 function renderDeadlineBadge(deadlineStr) {
   if (!deadlineStr) return null;
@@ -98,16 +99,14 @@ const TaskRow = React.memo(function TaskRow({
           aria-label={`Select ${task.title}`}
           className="min-h-[44px] min-w-[44px] rounded-lg hover:bg-surface-variant/50 transition-colors text-on-surface-variant flex items-center justify-center cursor-pointer shrink-0"
         >
-          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-            {isSelected ? "check_box" : "check_box_outline_blank"}
-          </span>
+          <Icon name={isSelected ? "check_box" : "check_box_outline_blank"} size={19} />
         </button>
 
         <div
           className={`flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium shrink-0 ${badge.bg}`}
           title={badge.tooltip}
         >
-          <span className="material-symbols-outlined text-[14px]" aria-hidden="true">{badge.icon}</span>
+          <Icon name={badge.icon} size={13} />
           <span>{badge.label}</span>
         </div>
 
@@ -132,7 +131,7 @@ const TaskRow = React.memo(function TaskRow({
           aria-label={`Complete ${task.title}`}
           className="bg-surface-container-high text-on-surface hover:bg-tertiary-container hover:text-on-tertiary-container border border-outline-variant/60 rounded-lg transition-colors cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center"
         >
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">check</span>
+          <Icon name="check" size={18} />
         </button>
         {isActive ? (
           <button
@@ -142,7 +141,7 @@ const TaskRow = React.memo(function TaskRow({
             aria-label={`Stop focus on ${task.title}`}
             className="bg-error-container text-on-error-container px-3.5 py-2 rounded-lg text-sm font-semibold flex items-center gap-1.5 cursor-pointer min-h-[44px] min-w-[44px]"
           >
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">stop</span>
+            <Icon name="stop" size={14} className="fill-current" />
             <span className="hidden sm:inline">Stop</span>
           </button>
         ) : (
@@ -153,7 +152,7 @@ const TaskRow = React.memo(function TaskRow({
             aria-label={`Begin focus on ${task.title}`}
             className="btn-focus px-3.5 py-2 rounded-lg text-sm font-semibold flex items-center gap-1.5 cursor-pointer min-h-[44px] min-w-[44px]"
           >
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">rocket_launch</span>
+            <Icon name="rocket_launch" size={16} />
             <span className="hidden sm:inline">Focus</span>
           </button>
         )}
